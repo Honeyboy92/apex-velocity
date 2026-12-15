@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Apex Velocity | Free 3D Browser Racing Game</title>
+<meta name="description" content="Race, drift, boost and glide in Apex Velocity, a free 3D racing game that runs in your browser.">
+<link rel="stylesheet" href="css/style.css">
+<!-- ADSENSE: Google AdSense Auto Ads -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963335720001081"
+     crossorigin="anonymous"></script>
+</head>
+<body>
+<canvas id="gl"></canvas><canvas id="fx"></canvas><div id="slowmo"></div>
+<div id="toast" role="status"></div>
+
+<main id="lobby">
+  <header class="panel">
+    <h1>APEX <span>VELOCITY</span></h1>
+    <div class="coin">◎ <b id="coins">0</b> Apex Coins</div>
+  </header>
+  <section id="carPanel" class="panel">
+    <div class="switch"><button id="prev" aria-label="Previous car">‹</button><div><h2 id="carName"></h2><p id="carTag"></p></div><button id="next" aria-label="Next car">›</button></div>
+    <div id="stats"></div>
+    <button id="buyBtn" class="primary"></button>
+    <p id="tdNote" class="note">Test drive unlocked for one race</p>
+    <button id="adDrive" class="ad" hidden>▶ Watch ad: 1-race test drive</button>
+  </section>
+  <section id="shop" class="panel">
+    <details open><summary>Customize</summary>
+      <div class="row"><label>Paint <input type="color" id="paint"></label><label>Neon <input type="color" id="neon"></label></div>
+      <div class="row"><button id="finishBtn"></button><button id="rimBtn"></button><button id="spoilerBtn"></button></div>
+    </details>
+    <details open><summary>Upgrades</summary><div id="upgrades"></div></details>
+  </section>
+  <footer class="panel">
+    <select id="weather" aria-label="Weather"></select>
+    <button id="raceBtn" class="primary">Race</button>
+    <button id="trialBtn">Time Trial</button>
+    <button id="adCoins" class="ad" hidden>▶ Watch ad: +1,000 coins</button>
+    <button id="muteBtn"></button>
+    <nav><a href="how-to-play.html">How to play</a><a href="about.html">About &amp; contact</a><a href="privacy.html">Privacy</a></nav>
+  </footer>
+</main>
+
+<div id="hud" hidden>
+  <div class="tl panel"><b id="pos"></b><span id="lap"></span><span class="coin">◎ <b id="hcoins"></b></span></div>
+  <div class="tr"><button id="camBtn" aria-label="Change camera">CAM</button><button id="pauseBtn" aria-label="Pause">❚❚</button></div>
+  <canvas id="map" width="180" height="180"></canvas>
+  <div class="gauges panel">
+    <div class="speed"><b id="speed">0</b> KM/H</div>
+    <label>RPM<i><b id="rpm"></b></i></label><label>NITRO<i><b id="nitroBar"></b></i></label><label>FLIGHT<i><b id="flyBar"></b></i></label>
+  </div>
+</div>
+<div id="cluster" hidden></div>
+<div id="touch" hidden>
+  <div class="steer"><button data-k="left">◀</button><button data-k="right">▶</button></div>
+  <div class="pedals"><button data-k="fly">FLY</button><button data-k="nitro">N₂O</button><button data-k="brake">BRAKE</button></div>
+</div>
+<div id="pause" class="modal" hidden><div class="panel">
+  <h2>Paused</h2><button id="resume" class="primary">Resume</button><button id="adNitro" class="ad" hidden>▶ Watch ad: refill Nitro</button>
+  <button id="restart">Restart</button><button id="quit">Back to garage</button>
+</div></div>
+<div id="results" class="modal" hidden><div class="panel">
+  <h2 id="resTitle"></h2><p id="resSub"></p><p id="resCoins" class="coin"></p>
+  <button id="adDouble" class="ad" hidden>▶ Watch ad: double coins</button><button id="resLobby" class="primary">Back to garage</button>
+</div></div>
+
+<script src="js/gl.js"></script>
+<script src="js/cars.js"></script>
+<script src="js/world.js"></script>
+<script src="js/services.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
