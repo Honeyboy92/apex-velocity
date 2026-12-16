@@ -25,6 +25,11 @@ function withTimeout(promise, ms = 8000) {
 function initSupabase() {
   if (window.supabase) {
     supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    
+    // Show game IMMEDIATELY - don't wait for auth
+    showGameUI();
+    
+    // Then check auth in background
     checkAuthState();
 
     supabase.auth.onAuthStateChange((event, session) => {
@@ -49,16 +54,16 @@ document.addEventListener('DOMContentLoaded', initSupabase);
 // =====================================================
 async function checkAuthState() {
   try {
-    const { data: { session } } = await withTimeout(supabase.auth.getSession());
+    const { data: { session } } = await withTimeout(supabase.auth.getSession(), 5000);
     if (session) {
       currentUser = session.user;
       await loadPlayerData();
     }
-    showGameUI();
   } catch (e) {
     console.error('Auth check failed:', e);
-    showGameUI(); // Show game anyway
   }
+  // Always show game - login is optional
+  showGameUI();
 }
 
 // =====================================================
