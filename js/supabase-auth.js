@@ -10,7 +10,7 @@ let currentUser = null;
 let currentPlayer = null;
 
 // =====================================================
-// INIT - Wait for Supabase CDN to load
+// INIT
 // =====================================================
 function initSupabase() {
   if (window.supabase) {
@@ -28,12 +28,10 @@ function initSupabase() {
       }
     });
   } else {
-    // Retry after 200ms if not loaded yet
     setTimeout(initSupabase, 200);
   }
 }
 
-// Start init when DOM is ready
 document.addEventListener('DOMContentLoaded', initSupabase);
 
 // =====================================================
@@ -61,30 +59,49 @@ async function signUp(email, password, username) {
     const { data: authData, error: authError } = await supabase.auth.signUp({
       email,
       password,
-      options: {
-        emailRedirectTo: null,
-        data: { username }
-      }
+      options: { data: { username } }
     });
-    if (authError) throw authError;
 
+    // Already registered - just sign in
+    if (authError) {
+      if (authError.message.toLowerCase().includes('already registered') ||
+          authError.message.toLowerCase().includes('already exists') ||
+          authError.status === 400) {
+        showToastMsg('Account exists! Signing in... 🏎️');
+        return await signIn(email, password);
+      }
+      throw authError;
+    }
+
+    // New user created
     if (authData.user) {
-      await supabase.from('players').insert([{
+      // Create player profile in DB
+      const { error: profileError } = await supabase.from('players').insert([{
         user_id: authData.user.id,
         username: username,
         email: email,
         coins: 5000,
       }]);
 
-      // Auto sign in immediately after signup
-      await signIn(email, password);
+      // Ignore duplicate error
+      if (profileError && profileError.code !== '23505') {
+        console.warn('Profile create warning:', profileError.message);
+      }
+
+      // Auto sign in
+      const signInResult = await signIn(email, password);
+      if (signInResult.success) {
+        showToastMsg('Welcome ' + username + '! 🎉');
+      }
+      return signInResult;
     }
 
     showToastMsg('Welcome ' + username + '! 🎉');
     return { success: true };
+
   } catch (error) {
     console.error('Sign up error:', error);
-    showToastMsg(error.message || 'Sign up failed');
+    showToastMsg(error.message || 'Failed - try different email');
     return { success: false, error };
   }
 }
@@ -95,12 +112,17 @@ async function signUp(email, password, username) {
 async function signIn(email, password) {
   try {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    showToastMsg('Welcome back! 🏎️');
+    if (error) {
+      if (error.message.toLowerCase().includes('invalid')) {
+        showToastMsg('Wrong email or password ❌');
+      } else {
+        showToastMsg(error.message);
+      }
+      throw error;
+    }
     return { success: true };
   } catch (error) {
     console.error('Sign in error:', error);
-    showToastMsg(error.message || 'Sign in failed');
     return { success: false, error };
   }
 }
@@ -133,26 +155,24 @@ async function loadPlayerData() {
       .eq('user_id', currentUser.id)
       .single();
 
-    if (error) {
-      // Player doesn't exist yet - create one
-      if (error.code === 'PGRST116') {
-        const email = currentUser.email;
-        const username = email.split('@')[0];
-        await supabase.from('players').insert([{
-          user_id: currentUser.id,
-          username: username,
-          email: email,
-          coins: 5000,
-        }]);
-        await loadPlayerData();
-        return;
-      }
-      throw error;
+    if (error && error.code === 'PGRST116') {
+      // No profile yet - create one
+      const username = currentUser.user_metadata?.username || currentUser.email.split('@')[0];
+      await supabase.from('players').insert([{
+        user_id: currentUser.id,
+        username,
+        email: currentUser.email,
+        coins: 5000,
+      }]);
+      await loadPlayerData();
+      return;
     }
+
+    if (error) throw error;
 
     currentPlayer = data;
 
-    // Sync coins with game
+    // Sync coins with game save
     if (window.Save && data.coins > 0) {
       Save.d.coins = Math.max(Save.d.coins, data.coins);
       Save.store();
@@ -186,13 +206,12 @@ setInterval(() => {
   if (currentUser && currentPlayer) saveGameState();
 }, 60000);
 
-// Save before unload
 window.addEventListener('beforeunload', () => {
   if (currentUser && currentPlayer) saveGameState();
 });
 
 // =====================================================
-// TOAST HELPER
+// TOAST
 // =====================================================
 function showToastMsg(msg) {
   const el = document.getElementById('toast');
