@@ -10,6 +10,16 @@ let currentUser = null;
 let currentPlayer = null;
 
 // =====================================================
+// TIMEOUT HELPER - prevent infinite hang
+// =====================================================
+function withTimeout(promise, ms = 8000) {
+  const timeout = new Promise((_, reject) =>
+    setTimeout(() => reject(new Error('Connection timeout - check internet')), ms)
+  );
+  return Promise.race([promise, timeout]);
+}
+
+// =====================================================
 // INIT
 // =====================================================
 function initSupabase() {
@@ -39,7 +49,7 @@ document.addEventListener('DOMContentLoaded', initSupabase);
 // =====================================================
 async function checkAuthState() {
   try {
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await withTimeout(supabase.auth.getSession());
     if (session) {
       currentUser = session.user;
       await loadPlayerData();
@@ -47,7 +57,7 @@ async function checkAuthState() {
     showGameUI();
   } catch (e) {
     console.error('Auth check failed:', e);
-    showGameUI();
+    showGameUI(); // Show game anyway
   }
 }
 
@@ -56,52 +66,42 @@ async function checkAuthState() {
 // =====================================================
 async function signUp(email, password, username) {
   try {
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { username } }
-    });
+    const { data: authData, error: authError } = await withTimeout(
+      supabase.auth.signUp({ email, password, options: { data: { username } } })
+    );
 
-    // Already registered - just sign in
     if (authError) {
       if (authError.message.toLowerCase().includes('already registered') ||
-          authError.message.toLowerCase().includes('already exists') ||
-          authError.status === 400) {
+          authError.message.toLowerCase().includes('already exists')) {
         showToastMsg('Account exists! Signing in... 🏎️');
         return await signIn(email, password);
       }
       throw authError;
     }
 
-    // New user created
     if (authData.user) {
-      // Create player profile in DB
-      const { error: profileError } = await supabase.from('players').insert([{
+      // Create player profile
+      await withTimeout(supabase.from('players').insert([{
         user_id: authData.user.id,
-        username: username,
-        email: email,
+        username,
+        email,
         coins: 5000,
-      }]);
+      }]));
 
-      // Ignore duplicate error
-      if (profileError && profileError.code !== '23505') {
-        console.warn('Profile create warning:', profileError.message);
-      }
-
-      // Auto sign in
-      const signInResult = await signIn(email, password);
-      if (signInResult.success) {
-        showToastMsg('Welcome ' + username + '! 🎉');
-      }
-      return signInResult;
+      return await signIn(email, password);
     }
 
-    showToastMsg('Welcome ' + username + '! 🎉');
     return { success: true };
-
   } catch (error) {
     console.error('Sign up error:', error);
-    showToastMsg(error.message || 'Failed - try different email');
+    const msg = error.message.includes('timeout')
+      ? 'No internet connection! Play as Guest 👇'
+      : (error.message || 'Sign up failed');
+    showToastMsg(msg);
+    // Auto enable guest mode on timeout
+    if (error.message.includes('timeout')) {
+      enableGuestModeBtn();
+    }
     return { success: false, error };
   }
 }
@@ -111,18 +111,20 @@ async function signUp(email, password, username) {
 // =====================================================
 async function signIn(email, password) {
   try {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await withTimeout(
+      supabase.auth.signInWithPassword({ email, password })
+    );
     if (error) {
-      if (error.message.toLowerCase().includes('invalid')) {
-        showToastMsg('Wrong email or password ❌');
-      } else {
-        showToastMsg(error.message);
-      }
+      showToastMsg('Wrong email or password ❌');
       throw error;
     }
     return { success: true };
   } catch (error) {
-    console.error('Sign in error:', error);
+    const msg = error.message.includes('timeout')
+      ? 'No internet! Play as Guest 👇'
+      : (error.message || 'Sign in failed');
+    showToastMsg(msg);
+    if (error.message.includes('timeout')) enableGuestModeBtn();
     return { success: false, error };
   }
 }
@@ -136,10 +138,9 @@ async function signOut() {
     await supabase.auth.signOut();
     currentUser = null;
     currentPlayer = null;
-    showToastMsg('Logged out!');
     location.reload();
-  } catch (error) {
-    console.error('Sign out error:', error);
+  } catch (e) {
+    location.reload();
   }
 }
 
@@ -149,14 +150,11 @@ async function signOut() {
 async function loadPlayerData() {
   if (!currentUser || !supabase) return;
   try {
-    const { data, error } = await supabase
-      .from('players')
-      .select('*')
-      .eq('user_id', currentUser.id)
-      .single();
+    const { data, error } = await withTimeout(
+      supabase.from('players').select('*').eq('user_id', currentUser.id).single()
+    );
 
     if (error && error.code === 'PGRST116') {
-      // No profile yet - create one
       const username = currentUser.user_metadata?.username || currentUser.email.split('@')[0];
       await supabase.from('players').insert([{
         user_id: currentUser.id,
@@ -169,10 +167,8 @@ async function loadPlayerData() {
     }
 
     if (error) throw error;
-
     currentPlayer = data;
 
-    // Sync coins with game save
     if (window.Save && data.coins > 0) {
       Save.d.coins = Math.max(Save.d.coins, data.coins);
       Save.store();
@@ -182,7 +178,7 @@ async function loadPlayerData() {
 
     return data;
   } catch (e) {
-    console.error('Load player data error:', e);
+    console.error('Load player error:', e);
   }
 }
 
@@ -193,15 +189,14 @@ async function saveGameState() {
   if (!currentUser || !currentPlayer || !supabase) return;
   try {
     const coins = window.Save ? Save.d.coins : currentPlayer.coins;
-    await supabase.from('players')
+    await withTimeout(supabase.from('players')
       .update({ coins, last_login: new Date().toISOString() })
-      .eq('id', currentPlayer.id);
+      .eq('id', currentPlayer.id));
   } catch (e) {
     console.error('Save error:', e);
   }
 }
 
-// Auto-save every 60 seconds
 setInterval(() => {
   if (currentUser && currentPlayer) saveGameState();
 }, 60000);
@@ -209,6 +204,19 @@ setInterval(() => {
 window.addEventListener('beforeunload', () => {
   if (currentUser && currentPlayer) saveGameState();
 });
+
+// =====================================================
+// HIGHLIGHT GUEST BUTTON on timeout
+// =====================================================
+function enableGuestModeBtn() {
+  const btn = document.querySelector('.guest-btn');
+  if (btn) {
+    btn.style.background = 'linear-gradient(90deg,#059669,#10b981)';
+    btn.style.color = '#fff';
+    btn.textContent = '▶ Play as Guest (Click Here!)';
+    btn.style.animation = 'adPulse 1s infinite';
+  }
+}
 
 // =====================================================
 // TOAST
