@@ -552,6 +552,16 @@ nav a:hover{color:#22d3ee}
 }
 
 /* =====================================================
+   RACE STANDINGS
+   ===================================================== */
+#raceStandings{margin-top:8px;width:100%;text-align:left}
+.standings-title{font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;text-align:center}
+.standing-row{display:flex;align-items:center;gap:10px;padding:7px 10px;background:#1a2035;border-radius:8px;margin-bottom:4px;font-size:13px;transition:all .2s}
+.standing-row.standing-you{background:#0d1e35;border:1px solid #22d3ee66;font-weight:700;color:#22d3ee}
+.standing-pos{font-size:16px;width:26px;text-align:center}
+.standing-name{flex:1}
+
+/* =====================================================
    LANDSCAPE MOBILE FIX
    ===================================================== */
 @media (max-height:420px) and (orientation:landscape){

@@ -249,21 +249,67 @@ function finish(){
   const r=race;r.finished=true;r.flight=false;
   let prize=0,title,sub;
   const time=r.t,key='trial-'+r.spec.id;
-  if(r.mode==='race'){prize=PRIZES[r.place-1];title=['1st','2nd','3rd','4th','5th','6th'][r.place-1]+' place';sub=`Race time ${time.toFixed(2)} s`;}
-  else{const best=Save.d.records[key];if(!best||time<best){Save.d.records[key]=time;prize=1500;title='New record';}else{prize=300;title='Time Trial done';}
-    sub=`Your time ${time.toFixed(2)} s · Best ${Save.d.records[key].toFixed(2)} s`;}
-  const total=prize+r.earned;Save.d.coins+=total;Save.store();
+
+  // Build final standings with names
+  const allRacers = [
+    { name: 'You', dist: r.player.dist, isPlayer: true },
+    ...r.ai.map(a => ({ name: a.name, dist: a.dist, isPlayer: false }))
+  ];
+  allRacers.sort((a, b) => b.dist - a.dist);
+  const playerPos = allRacers.findIndex(a => a.isPlayer) + 1;
+  r.place = playerPos;
+
+  if(r.mode==='race'){
+    prize=PRIZES[r.place-1];
+    title=['1st 🥇','2nd 🥈','3rd 🥉','4th','5th','6th'][r.place-1]+' Place!';
+    sub=`Race time ${time.toFixed(2)}s`;
+  } else {
+    const best=Save.d.records[key];
+    if(!best||time<best){Save.d.records[key]=time;prize=1500;title='New Record! 🏆';}
+    else{prize=300;title='Time Trial Done';}
+    sub=`Your time ${time.toFixed(2)}s · Best ${Save.d.records[key].toFixed(2)}s`;
+  }
+  const total=prize+r.earned;
+  Save.d.coins+=total;Save.store();
+
+  // Build standings HTML
+  const podiumIcons = ['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣'];
+  const standingsHTML = allRacers.map((racer, i) =>
+    `<div class="standing-row ${racer.isPlayer ? 'standing-you' : ''}">
+      <span class="standing-pos">${podiumIcons[i]}</span>
+      <span class="standing-name">${racer.name}${racer.isPlayer ? ' (You)' : ''}</span>
+    </div>`
+  ).join('');
+
   setTimeout(()=>{
     if(race!==r)return;
-    $('resTitle').textContent=title;$('resSub').textContent=sub;
+    $('resTitle').textContent=title;
+    $('resSub').textContent=sub;
     $('resCoins').textContent=`+${fmt(total)} coins  (prize ${fmt(prize)} + track ${fmt(r.earned)})`;
+
+    // Add standings
+    let standingsEl = document.getElementById('raceStandings');
+    if(!standingsEl){
+      standingsEl = document.createElement('div');
+      standingsEl.id = 'raceStandings';
+      $('resCoins').after(standingsEl);
+    }
+    standingsEl.innerHTML = `<div class="standings-title">Final Standings</div>${standingsHTML}`;
+
     const b=$('adDouble');b.hidden=true;
     Ads.offer('double-coins',show=>{if(race!==r)return;b.hidden=false;b.onclick=()=>{b.hidden=true;show();};},
       ()=>{Save.d.coins+=total;Save.store();$('resCoins').textContent=`+${fmt(total*2)} coins`;});
     $('results').hidden=false;$('touch').hidden=true;
   },1600);
 }
-$('resLobby').onclick=()=>{$('results').hidden=true;Ads.between('after-race',toLobby);};
+
+$('resLobby').onclick=()=>{
+  $('results').hidden=true;
+  // Remove standings for next race
+  const s=document.getElementById('raceStandings');
+  if(s) s.remove();
+  Ads.between('after-race',toLobby);
+};
 
 /* ---------------- drawing ---------------- */
 function drawLobby(dt){
