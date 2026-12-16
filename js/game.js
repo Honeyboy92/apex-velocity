@@ -79,13 +79,33 @@ function startRace(mode){
   race={mode,player,ai,traffic,tm,st,spec,coins:makeCoins(),earned:0,t:0,count:3.6,lastCount:4,nitro:1,fly:0,flyMax:st.glide,flight:false,
     slow:0,shake:0,parts:[],progress:player.dist,finished:false,place:1,drift:0,msgT:0,padCd:0,rampCd:0,lapShown:1,paused:false,nitroAdUsed:false,cam:null};
   if(testDrive===spec.id){testDrive=null;offered='';}
-  state='race';$('lobby').hidden=true;$('results').hidden=true;$('hud').hidden=false;$('pause').hidden=true;
+  state='race';
+  const lobby=$('lobby');
+  lobby.hidden=true;
+  lobby.style.display='none';
+  $('results').hidden=true;$('hud').hidden=false;$('pause').hidden=true;
   $('touch').hidden=!isTouch;toast(mode==='race'?`${LAPS} laps · 6 racers`:'Time Trial · 2 laps');
 }
 function leaveRace(){
   if(!race)return;for(const a of [race.player,...race.ai])freeCar(gl,a.model);race.tm.forEach(m=>freeCar(gl,m));race=null;
 }
-function toLobby(){leaveRace();state='lobby';Sound.engine(900,0);$('hud').hidden=$('results').hidden=$('pause').hidden=$('touch').hidden=true;$('cluster').hidden=true;$('lobby').hidden=false;offered='';renderLobby();}
+function toLobby(){
+  leaveRace();
+  state='lobby';
+  Sound.engine(900,0);
+  $('hud').hidden=true;
+  $('results').hidden=true;
+  $('pause').hidden=true;
+  $('touch').hidden=true;
+  $('cluster').hidden=true;
+  // Fix: use both hidden and style.display
+  const lobby=$('lobby');
+  lobby.hidden=false;
+  lobby.style.display='';
+  lobby.style.removeProperty('display');
+  offered='';
+  renderLobby();
+}
 function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('show');void e.offsetWidth;e.classList.add('show');}
 function reward(n,label){race.earned+=n;if(label)toast(`${label}  +${n}`);}
 
