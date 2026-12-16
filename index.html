@@ -2,7 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0d18">
 <title>Apex Velocity | Free 3D Browser Racing Game</title>
 <meta name="description" content="Race, drift, boost and glide in Apex Velocity, a free 3D racing game that runs in your browser.">
 <link rel="stylesheet" href="css/style.css">
@@ -54,8 +58,15 @@
 </div>
 <div id="cluster" hidden></div>
 <div id="touch" hidden>
-  <div class="steer"><button data-k="left">◀</button><button data-k="right">▶</button></div>
-  <div class="pedals"><button data-k="fly">FLY</button><button data-k="nitro">N₂O</button><button data-k="brake">BRAKE</button></div>
+  <div class="steer">
+    <button data-k="left" aria-label="Turn left">◀</button>
+    <button data-k="right" aria-label="Turn right">▶</button>
+  </div>
+  <div class="pedals">
+    <button data-k="brake" aria-label="Brake">BRAKE</button>
+    <button data-k="nitro" aria-label="Nitro boost">N₂O</button>
+    <button data-k="fly" aria-label="Flight mode">FLY</button>
+  </div>
 </div>
 <div id="pause" class="modal" hidden><div class="panel">
   <h2>Paused</h2><button id="resume" class="primary">Resume</button><button id="adNitro" class="ad" hidden>▶ Watch ad: refill Nitro</button>
