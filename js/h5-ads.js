@@ -8,6 +8,22 @@
 let adsReady = false;
 let testMode = true; // Set to false after H5 Games approval
 
+// Toast helper (if not defined)
+function showToast(message, type = 'info') {
+  const toast = document.getElementById('toast');
+  if (!toast) {
+    console.log('Toast:', message);
+    return;
+  }
+  
+  toast.textContent = message;
+  toast.className = 'show';
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+  }, 3000);
+}
+
 // Initialize ads when page loads
 function initializeAds() {
   if (typeof adBreak !== 'undefined' && typeof adConfig !== 'undefined') {

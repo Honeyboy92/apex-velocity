@@ -25,7 +25,10 @@ async function checkAuthState() {
     await loadPlayerData();
     showGameUI();
   } else {
-    showAuthUI();
+    // Show game UI even without login (optional login)
+    showGameUI();
+    // Optionally show auth prompt
+    // showAuthUI();
   }
 }
 

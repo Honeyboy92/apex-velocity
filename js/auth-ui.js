@@ -4,6 +4,9 @@
 
 // Show authentication screen
 function showAuthUI() {
+  // Check if already showing
+  if (document.getElementById('authScreen')) return;
+  
   const authHTML = `
     <div id="authScreen" class="auth-overlay">
       <div class="auth-container">
@@ -19,6 +22,7 @@ function showAuthUI() {
           <input type="password" id="signInPassword" placeholder="Password" autocomplete="current-password">
           <button onclick="handleSignIn()" class="primary">Sign In</button>
           <p class="auth-switch">Don't have an account? <a onclick="showSignUpForm()">Sign Up</a></p>
+          <button onclick="playAsGuest()" style="margin-top:12px;background:#475569">Play as Guest</button>
         </div>
 
         <!-- Sign Up Form -->
@@ -29,6 +33,7 @@ function showAuthUI() {
           <input type="password" id="signUpPassword" placeholder="Password (min 6 characters)" autocomplete="new-password">
           <button onclick="handleSignUp()" class="primary">Create Account</button>
           <p class="auth-switch">Already have an account? <a onclick="showSignInForm()">Sign In</a></p>
+          <button onclick="playAsGuest()" style="margin-top:12px;background:#475569">Play as Guest</button>
         </div>
 
         <div class="auth-footer">
@@ -42,7 +47,16 @@ function showAuthUI() {
   document.body.insertAdjacentHTML('beforeend', authHTML);
   
   // Hide game UI
-  document.getElementById('lobby').style.display = 'none';
+  const lobby = document.getElementById('lobby');
+  if (lobby) lobby.style.display = 'none';
+}
+
+// Play as guest (skip login)
+function playAsGuest() {
+  const authScreen = document.getElementById('authScreen');
+  if (authScreen) authScreen.remove();
+  showGameUI();
+  showToast('Playing as guest - progress won\'t be saved', 'info');
 }
 
 // Show game UI
@@ -50,10 +64,15 @@ function showGameUI() {
   const authScreen = document.getElementById('authScreen');
   if (authScreen) authScreen.remove();
   
-  document.getElementById('lobby').style.display = 'block';
+  const lobby = document.getElementById('lobby');
+  if (lobby) lobby.style.display = 'block';
   
-  // Add logout button
-  addLogoutButton();
+  // Add appropriate button (login or logout)
+  if (currentUser && currentPlayer) {
+    addLogoutButton();
+  } else {
+    addLoginButton();
+  }
 }
 
 // Switch to sign up form
@@ -118,11 +137,6 @@ function addLogoutButton() {
   const footer = document.querySelector('footer.panel');
   
   if (!footer.querySelector('#logoutBtn')) {
-    const logoutBtn = document.createElement('button');
-    logoutBtn.id = 'logoutBtn';
-    logoutBtn.textContent = 'Logout';
-    logoutBtn.onclick = signOut;
-    
     // Add username display
     if (currentPlayer) {
       const usernameDisplay = document.createElement('div');
@@ -131,7 +145,27 @@ function addLogoutButton() {
       footer.insertBefore(usernameDisplay, footer.firstChild);
     }
     
+    // Add logout button
+    const logoutBtn = document.createElement('button');
+    logoutBtn.id = 'logoutBtn';
+    logoutBtn.textContent = 'Logout';
+    logoutBtn.onclick = signOut;
     footer.appendChild(logoutBtn);
+  }
+}
+
+// Add login button if not logged in
+function addLoginButton() {
+  const footer = document.querySelector('footer.panel');
+  
+  if (!currentUser && !footer.querySelector('#loginBtn')) {
+    const loginBtn = document.createElement('button');
+    loginBtn.id = 'loginBtn';
+    loginBtn.textContent = '🔐 Login to Save Progress';
+    loginBtn.className = 'primary';
+    loginBtn.onclick = showAuthUI;
+    loginBtn.style.order = '-1';
+    footer.insertBefore(loginBtn, footer.firstChild);
   }
 }
 
