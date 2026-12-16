@@ -58,20 +58,29 @@ async function checkAuthState() {
 // =====================================================
 async function signUp(email, password, username) {
   try {
-    const { data: authData, error: authError } = await supabase.auth.signUp({ email, password });
+    const { data: authData, error: authError } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: null,
+        data: { username }
+      }
+    });
     if (authError) throw authError;
 
     if (authData.user) {
-      const { error: profileError } = await supabase.from('players').insert([{
+      await supabase.from('players').insert([{
         user_id: authData.user.id,
         username: username,
         email: email,
         coins: 5000,
       }]);
-      if (profileError && profileError.code !== '23505') throw profileError;
+
+      // Auto sign in immediately after signup
+      await signIn(email, password);
     }
 
-    showToastMsg('Account created! Welcome! 🎉');
+    showToastMsg('Welcome ' + username + '! 🎉');
     return { success: true };
   } catch (error) {
     console.error('Sign up error:', error);
