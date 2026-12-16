@@ -70,8 +70,14 @@ function showGameUI() {
   // Add appropriate button (login or logout)
   if (currentUser && currentPlayer) {
     addLogoutButton();
+    // Show multiplayer button when logged in
+    const mpBtn = document.getElementById('multiplayerBtn');
+    if (mpBtn) mpBtn.hidden = false;
   } else {
     addLoginButton();
+    // Hide multiplayer button for guests
+    const mpBtn = document.getElementById('multiplayerBtn');
+    if (mpBtn) mpBtn.hidden = true;
   }
 }
 
