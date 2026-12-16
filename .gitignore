@@ -17,3 +17,8 @@ Thumbs.db
 node_modules/
 dist/
 out/
+
+# Large files
+*.zip
+*.exe
+*.dmg
