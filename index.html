@@ -13,6 +13,14 @@
 <!-- ADSENSE: Google AdSense Auto Ads -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963335720001081"
      crossorigin="anonymous"></script>
+<!-- H5 GAMES ADS: Rewarded Video Ads (for in-game rewards) -->
+<script async data-adbreak-test="on"
+  src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963335720001081"
+  crossorigin="anonymous"></script>
+<script>
+  window.adsbygoogle = window.adsbygoogle || [];
+  var adBreak = adConfig = function(o) { adsbygoogle.push(o); };
+</script>
 </head>
 <body>
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="slowmo"></div>
@@ -28,7 +36,7 @@
     <div id="stats"></div>
     <button id="buyBtn" class="primary"></button>
     <p id="tdNote" class="note">Test drive unlocked for one race</p>
-    <button id="adDrive" class="ad" hidden>▶ Watch ad: 1-race test drive</button>
+    <button id="adDrive" class="ad" onclick="showAdForTestDriveWithCooldown()" hidden>▶ Watch ad: 1-race test drive</button>
   </section>
   <section id="shop" class="panel">
     <details open><summary>Customize</summary>
@@ -41,7 +49,7 @@
     <select id="weather" aria-label="Weather"></select>
     <button id="raceBtn" class="primary">Race</button>
     <button id="trialBtn">Time Trial</button>
-    <button id="adCoins" class="ad" hidden>▶ Watch ad: +1,000 coins</button>
+    <button id="adCoins" class="ad" onclick="showAdForCoinsWithCooldown()" hidden>▶ Watch ad: +1,000 coins</button>
     <button id="muteBtn"></button>
     <nav><a href="how-to-play.html">How to play</a><a href="about.html">About &amp; contact</a><a href="privacy.html">Privacy</a></nav>
   </footer>
@@ -69,18 +77,21 @@
   </div>
 </div>
 <div id="pause" class="modal" hidden><div class="panel">
-  <h2>Paused</h2><button id="resume" class="primary">Resume</button><button id="adNitro" class="ad" hidden>▶ Watch ad: refill Nitro</button>
+  <h2>Paused</h2><button id="resume" class="primary">Resume</button>
+  <button id="adNitro" class="ad" onclick="showAdForNitroWithCooldown()" hidden>▶ Watch ad: refill Nitro</button>
   <button id="restart">Restart</button><button id="quit">Back to garage</button>
 </div></div>
 <div id="results" class="modal" hidden><div class="panel">
   <h2 id="resTitle"></h2><p id="resSub"></p><p id="resCoins" class="coin"></p>
-  <button id="adDouble" class="ad" hidden>▶ Watch ad: double coins</button><button id="resLobby" class="primary">Back to garage</button>
+  <button id="adDouble" class="ad" onclick="handleDoubleCoinsAd()" hidden>▶ Watch ad: double coins</button>
+  <button id="resLobby" class="primary">Back to garage</button>
 </div></div>
 
 <script src="js/gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-auth.js"></script>
 <script src="js/auth-ui.js"></script>
+<script src="js/h5-ads.js"></script>
 <script src="js/cars.js"></script>
 <script src="js/world.js"></script>
 <script src="js/services.js"></script>
