@@ -1,0 +1,54 @@
+{
+  "name": "apex-velocity",
+  "version": "1.0.0",
+  "description": "Apex Velocity - 3D Racing Game",
+  "main": "electron/main.js",
+  "window": {
+    "title": "Apex Velocity",
+    "width": 1280,
+    "height": 720,
+    "min_width": 800,
+    "min_height": 600,
+    "icon": "electron/icon.png",
+    "frame": true,
+    "resizable": true
+  },
+  "scripts": {
+    "start": "electron .",
+    "build-win": "electron-builder --win --x64",
+    "build-mac": "electron-builder --mac",
+    "build-linux": "electron-builder --linux"
+  },
+  "build": {
+    "appId": "com.apexvelocity.game",
+    "productName": "Apex Velocity",
+    "copyright": "Copyright © 2024 Rao Muneeb Abbas",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": [{"target": "nsis", "arch": ["x64"]}],
+      "icon": "electron/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Apex Velocity"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/**/*",
+      "!dist/**/*",
+      "!*.md",
+      "!*.sql",
+      "!.git/**/*"
+    ],
+    "extraResources": []
+  },
+  "devDependencies": {
+    "electron": "^28.3.3",
+    "electron-builder": "^24.9.1"
+  }
+}

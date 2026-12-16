@@ -12,3 +12,8 @@ Thumbs.db
 # Temporary files
 *.tmp
 *~
+
+# Electron
+node_modules/
+dist/
+out/
