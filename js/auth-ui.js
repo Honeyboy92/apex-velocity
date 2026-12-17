@@ -20,7 +20,7 @@ function showGameUI() {
 
     const ud = document.getElementById('userDisplay');
     ud.style.display = 'inline-flex';
-    ud.textContent   = '👤 ' + currentPlayer.username; // textContent = safe
+    ud.textContent   = currentPlayer.username; // textContent = safe
   } else {
     // Guest / logged out state
     document.getElementById('loginBtn').style.display  = 'inline-flex';
@@ -54,7 +54,7 @@ function showAuthUI() {
           <button class="primary" onclick="handleSignIn()">Sign In</button>
           <p class="auth-switch"><a onclick="handleForgot()">Forgot password?</a> · <a onclick="handleResend()">Resend confirmation email</a></p>
           <p class="auth-switch">No account? <a onclick="showSignUpForm()">Sign Up</a></p>
-          <button class="guest-btn" onclick="playAsGuest()">▶ Play as Guest (no save)</button>
+          <button class="guest-btn" onclick="playAsGuest()">Play as Guest (no save)</button>
         </div>
 
         <div id="signUpForm" class="auth-form" style="display:none">
@@ -64,10 +64,10 @@ function showAuthUI() {
           <input type="password" id="suPassword" placeholder="Password (min 6 chars)" autocomplete="new-password">
           <button class="primary" onclick="handleSignUp()">Create Account</button>
           <p class="auth-switch">Have account? <a onclick="showSignInForm()">Sign In</a></p>
-          <button class="guest-btn" onclick="playAsGuest()">▶ Play as Guest (no save)</button>
+          <button class="guest-btn" onclick="playAsGuest()">Play as Guest (no save)</button>
         </div>
 
-        <div class="auth-footer"><p>🏎️ Race · Drift · Boost · Fly</p></div>
+        <div class="auth-footer"><p>Race · Drift · Boost · Fly</p></div>
       </div>
     </div>
   `);
@@ -94,7 +94,7 @@ function playAsGuest() {
   if (s) s.remove();
   const lobby = document.getElementById('lobby');
   if (lobby) lobby.style.display = '';
-  showToastMsg('Playing as guest 👾');
+  showToastMsg('Playing as guest');
 }
 
 // =====================================================

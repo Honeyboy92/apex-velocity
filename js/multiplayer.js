@@ -136,8 +136,8 @@ async function sendFriendRequest(friendPlayerId) {
     const { data, error } = await sb.rpc('send_friend_request', { p_friend_id: friendPlayerId });
     if (error) throw error;
     const msg = {
-      sent: 'Friend request sent! 👋', accepted: 'You are now friends! 🎉', already: 'Request already sent',
-      self: 'That is you 🙂', not_found: 'Player not found', no_player: 'Sign in again'
+      sent: 'Friend request sent', accepted: 'You are now friends', already: 'Request already sent',
+      self: 'That is you', not_found: 'Player not found', no_player: 'Sign in again'
     }[data] || 'Done';
     showToast(msg);
     loadFriendsList();
@@ -150,7 +150,7 @@ async function respondFriendRequest(friendshipId, accept) {
   try {
     const { error } = await sb.rpc('respond_friend_request', { p_friendship_id: friendshipId, p_accept: accept });
     if (error) throw error;
-    showToast(accept ? 'Friend added! 🎉' : 'Request declined');
+    showToast(accept ? 'Friend added' : 'Request declined');
     loadFriendsList();
   } catch (error) {
     if (!dbMissing(error)) { console.error('Respond friend request error:', error); showToast('Could not update request'); }
@@ -196,7 +196,7 @@ function inviteToLobby(friendPlayerId) {
   const ch = sb.channel('user-' + friendPlayerId);
   ch.subscribe(status => {
     if (status === 'SUBSCRIBED') {
-      ch.send({ type: 'broadcast', event: 'invite', payload }).then(() => { showToast('Invite sent 📨'); sb.removeChannel(ch); });
+      ch.send({ type: 'broadcast', event: 'invite', payload }).then(() => { showToast('Invite sent'); sb.removeChannel(ch); });
     }
   });
   setTimeout(() => { try { sb.removeChannel(ch); } catch (e) { /* ignore */ } }, 8000);
@@ -226,7 +226,7 @@ async function createLobby(lobbyName, maxPlayers = 6, password = null) {
     currentLobby = lobby;
     subscribeToLobby(lobby.id);
     updatePresence();
-    showToast('Lobby created! 🎮');
+    showToast('Lobby created');
     return lobby;
   } catch (error) {
     console.error('Create lobby error:', error);
@@ -262,7 +262,7 @@ async function joinLobby(lobbyId, password = null, pwHash = null) {
     currentLobby = lobby;
     subscribeToLobby(lobbyId);
     updatePresence();
-    showToast('Joined lobby! 🎮');
+    showToast('Joined lobby');
     return true;
   } catch (error) {
     console.error('Join lobby error:', error);
@@ -321,7 +321,7 @@ async function setReady(ready) {
     const { error } = await sb.from('lobby_players').update({ ready })
       .eq('lobby_id', currentLobby.id).eq('player_id', currentPlayer.id);
     if (error) throw error;
-    showToast(ready ? 'Ready! ✅' : 'Not ready');
+    showToast(ready ? 'Ready' : 'Not ready');
   } catch (error) {
     console.error('Set ready error:', error);
   }

@@ -32,7 +32,7 @@ function renderLobby(){
   $('finishBtn').textContent=FINISHES[cu.finish];$('rimBtn').textContent=RIMS[cu.rim];$('spoilerBtn').textContent=SPOILERS[cu.spoiler];
   $('upgrades').innerHTML=Object.entries({engine:'Engine',nitro:'Nitro Tank',grip:'Tire Grip',aero:'Aero-Thrusters'}).map(([k,n])=>{
     const l=u[k],cost=1500*(l+1);
-    return `<button data-up="${k}" ${!own||l>=5||Save.d.coins<cost?'disabled':''}><span>${n} <em>${'●'.repeat(l)}${'○'.repeat(5-l)}</em></span><b>${l>=5?'MAX':fmt(cost)}</b></button>`;}).join('');
+    return `<button data-up="${k}" ${!own||l>=5||Save.d.coins<cost?'disabled':''}><span>${n} <em class="pips">${Array.from({length:5},(_,i)=>`<u class="${i<l?'on':''}"></u>`).join('')}</em></span><b>${l>=5?'MAX':fmt(cost)}</b></button>`;}).join('');
   $('weather').value=Save.d.weather;$('mapSel').value=Save.d.map;$('muteBtn').textContent=Save.d.muted?'Sound off':'Sound on';
   offerLobbyAds();
 }
@@ -297,7 +297,7 @@ function step(dt){
   r.rpm=rpm;r.gear=gear+1;
   Sound.engine(rpm,r.finished?.03:.13,r.boosting||r.flight,p.drifting);
 }
-const ORD=['1st 🥇','2nd 🥈','3rd 🥉','4th','5th','6th'];
+const ORD=['1st','2nd','3rd','4th','5th','6th'];
 function myName(){return (typeof currentPlayer!=='undefined'&&currentPlayer&&currentPlayer.username)||'Guest';}
 function standingsOf(r){
   const online=r.mode==='online';
@@ -328,7 +328,7 @@ function completeRace(r){
     if(r.mode==='online'&&typeof reportOnlineResult==='function')reportOnlineResult(r.place,time);
   } else {
     const best=Save.d.records[key];
-    if(!best||time<best){Save.d.records[key]=time;prize=1500;title='New Record! 🏆';}
+    if(!best||time<best){Save.d.records[key]=time;prize=1500;title='New Record!';}
     else{prize=300;title='Time Trial Done';}
     sub=`Your time ${time.toFixed(2)}s · Best ${Save.d.records[key].toFixed(2)}s`;
   }
@@ -347,7 +347,7 @@ function showResults(r,o){
   let standingsEl=document.getElementById('raceStandings');
   if(!standingsEl){standingsEl=document.createElement('div');standingsEl.id='raceStandings';$('resCoins').after(standingsEl);}
   const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const icons=['🥇','🥈','🥉','4️⃣','5️⃣','6️⃣'];
+  const icons=[1,2,3,4,5,6].map(medal);
   standingsEl.innerHTML=o.final?`<div class="standings-title">Final Standings</div>`+o.final.map((x,i)=>
     `<div class="standing-row ${x.isPlayer?'standing-you':''}"><span class="standing-pos">${icons[i]||i+1}</span><span class="standing-name">${esc(x.name)}${x.isPlayer?' (You)':''}</span></div>`).join(''):'';
   const b=$('adDouble');b.hidden=true;
@@ -493,7 +493,7 @@ function hud(){
       if((X-p.x)**2+(Z-p.z)**2>150*150)continue;
       const cw=vp[3]*X+vp[7]*Y+vp[11]*Z+vp[15];if(cw<=.5)continue;
       const sx=((vp[0]*X+vp[4]*Y+vp[8]*Z+vp[12])/cw*.5+.5)*w,sy=(.5-(vp[1]*X+vp[5]*Y+vp[9]*Z+vp[13])/cw*.5)*h;
-      const fs=clamp(300/cw+9,11,17),label=a.name+(a.finT!=null?' 🏁':'');fx.font=`700 ${fs}px system-ui,sans-serif`;
+      const fs=clamp(300/cw+9,11,17),label=a.name+(a.finT!=null?' (finished)':'');fx.font=`700 ${fs}px system-ui,sans-serif`;
       const tw=fx.measureText(label).width;fx.fillStyle='#0b1020b8';fx.fillRect(sx-tw/2-6,sy-fs,tw+12,fs+7);
       fx.fillStyle='#fff';fx.fillText(label,sx,sy);}}
   $('slowmo').style.opacity=r.slow>0?1:0;

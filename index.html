@@ -10,6 +10,7 @@
 <title>Apex Velocity | Free 3D Browser Racing Game</title>
 <meta name="description" content="Race, drift, boost and glide in Apex Velocity, a free 3D racing game that runs in your browser.">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/festival.css">
 <!-- Google AdSense + H5 Games Ads (one tag only) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963335720001081" crossorigin="anonymous"></script>
 <script>
@@ -27,14 +28,14 @@
 <main id="lobby">
   <header class="panel">
     <h1>APEX <span>VELOCITY</span></h1>
-    <div class="coin">◎ <b id="coins">0</b> Apex Coins</div>
+    <div class="coin"><span data-ic="coin"></span><b id="coins">0</b> <small>CR</small></div>
   </header>
   <section id="carPanel" class="panel">
-    <div class="switch"><button id="prev" aria-label="Previous car">‹</button><div><h2 id="carName"></h2><p id="carTag"></p></div><button id="next" aria-label="Next car">›</button></div>
+    <div class="switch"><button id="prev" aria-label="Previous car"><span data-ic="arrowL"></span></button><div><h2 id="carName"></h2><p id="carTag"></p></div><button id="next" aria-label="Next car"><span data-ic="arrowR"></span></button></div>
     <div id="stats"></div>
     <button id="buyBtn" class="primary"></button>
     <p id="tdNote" class="note">Test drive unlocked for one race</p>
-    <button id="adDrive" class="ad" hidden>▶ Watch ad: 1-race test drive</button>
+    <button id="adDrive" class="ad" hidden><span data-ic="play"></span> Watch ad: 1-race test drive</button>
   </section>
   <section id="shop" class="panel">
     <details open><summary>Customize</summary>
@@ -46,21 +47,21 @@
   <footer class="panel">
     <select id="mapSel" aria-label="Map"></select>
     <select id="weather" aria-label="Weather"></select>
-    <button id="multiplayerBtn" class="primary" onclick="showMultiplayerMenu()" style="display:none">🎮 Multiplayer</button>
+    <button id="multiplayerBtn" class="primary" onclick="showMultiplayerMenu()" style="display:none"><span data-ic="gamepad"></span> Multiplayer</button>
     <button id="raceBtn" class="primary">Race</button>
     <button id="trialBtn">Time Trial</button>
-    <button id="adCoins" class="ad" hidden>▶ Watch ad: +1,000 coins</button>
+    <button id="adCoins" class="ad" hidden><span data-ic="play"></span> Watch ad: +1,000 coins</button>
     <button id="muteBtn"></button>
-    <button id="loginBtn" class="primary" onclick="showAuthUI()" style="background:linear-gradient(90deg,#059669,#10b981)">🔐 Sign In</button>
+    <button id="loginBtn" class="primary" onclick="showAuthUI()" style="background:linear-gradient(90deg,#059669,#10b981)"><span data-ic="user"></span> Sign In</button>
     <div id="userDisplay" style="display:none;color:#22d3ee;font-weight:700;align-items:center;gap:6px"></div>
-    <button id="logoutBtn" onclick="signOut()" style="display:none;background:#dc2626;border:0">🚪 Logout</button>
+    <button id="logoutBtn" onclick="signOut()" style="display:none;background:#dc2626;border:0"><span data-ic="door"></span> Logout</button>
     <nav><a href="how-to-play.html">How to play</a><a href="about.html">About &amp; contact</a><a href="privacy.html">Privacy</a></nav>
   </footer>
 </main>
 
 <div id="hud" hidden>
-  <div class="tl panel"><b id="pos"></b><span id="lap"></span><span class="coin">◎ <b id="hcoins"></b></span></div>
-  <div class="tr"><button id="camBtn" aria-label="Change camera">CAM</button><button id="pauseBtn" aria-label="Pause">❚❚</button></div>
+  <div class="tl panel"><b id="pos"></b><span id="lap"></span><span class="coin"><span data-ic="coin"></span><b id="hcoins"></b></span></div>
+  <div class="tr"><button id="camBtn" aria-label="Change camera">CAM</button><button id="pauseBtn" aria-label="Pause"><span data-ic="pause"></span></button></div>
   <canvas id="map" width="180" height="180"></canvas>
   <div class="gauges panel">
     <div class="speed"><b id="speed">0</b> KM/H</div>
@@ -70,29 +71,30 @@
 <div id="cluster" hidden></div>
 <div id="touch" hidden>
   <div class="steer">
-    <button data-k="left" aria-label="Turn left">◀</button>
-    <button data-k="right" aria-label="Turn right">▶</button>
+    <button data-k="left" aria-label="Turn left"><span data-ic="arrowL"></span></button>
+    <button data-k="right" aria-label="Turn right"><span data-ic="arrowR"></span></button>
   </div>
   <div class="pedals">
     <button data-k="brake" aria-label="Brake">BRAKE</button>
     <button data-k="drift" aria-label="Drift" style="background:linear-gradient(135deg,#7c3aed,#a855f7)">DRIFT</button>
-    <button data-k="nitro" aria-label="Nitro boost">N₂O</button>
+    <button data-k="nitro" aria-label="Nitro boost">NITRO</button>
     <button data-k="fly" aria-label="Flight mode">FLY</button>
   </div>
 </div>
 <div id="pause" class="modal" hidden><div class="panel">
   <h2>Paused</h2><button id="resume" class="primary">Resume</button>
-  <button id="adNitro" class="ad" hidden>▶ Watch ad: refill Nitro</button>
+  <button id="adNitro" class="ad" hidden><span data-ic="play"></span> Watch ad: refill Nitro</button>
   <button id="restart">Restart</button><button id="quit">Back to garage</button>
 </div></div>
-<button id="podiumSkip" class="podium-btn" hidden>Skip ▶▶</button>
-<button id="podiumContinue" class="podium-btn primary" hidden>Continue ▶</button>
+<button id="podiumSkip" class="podium-btn" hidden>Skip <span data-ic="skip"></span></button>
+<button id="podiumContinue" class="podium-btn primary" hidden>Continue <span data-ic="arrowR"></span></button>
 <div id="results" class="modal" hidden><div class="panel">
   <h2 id="resTitle"></h2><p id="resSub"></p><p id="resCoins" class="coin"></p>
-  <button id="adDouble" class="ad" hidden>▶ Watch ad: double coins</button>
+  <button id="adDouble" class="ad" hidden><span data-ic="play"></span> Watch ad: double coins</button>
   <button id="resLobby" class="primary">Back to garage</button>
 </div></div>
 
+<script src="js/icons.js"></script>
 <script src="js/gl.js"></script>
 <script src="js/cars.js"></script>
 <script src="js/world.js"></script>

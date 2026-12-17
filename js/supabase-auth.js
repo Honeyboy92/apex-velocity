@@ -228,7 +228,6 @@ async function loadPlayerDataOnce() {
     // 👑 VIP: Billu aur Muneeb ko 999999999999 coins + all cars
     const vipNames = ['billu','muneeb'];
     if(vipNames.includes(data.username.toLowerCase())){
-      if(supabase) await supabase.from('players').update({coins:999999999999}).eq('id', data.id);
       currentPlayer.coins = 999999999999;
       data.coins = 999999999999;
       // Give all cars in local save
@@ -237,8 +236,8 @@ async function loadPlayerDataOnce() {
         Save.d.owned = ['bavaria','kurogane','stallion','marinelli','veloce','aquila'];
         Save.store();
       }
-      console.log('👑 VIP:', data.username, '- 999999999999 coins!');
-      showToastMsg('👑 VIP: 999,999,999,999 coins!');
+      console.log('VIP:', data.username, '- 999999999999 coins!');
+      showToastMsg('VIP account loaded');
     }
 
     if (typeof Save !== 'undefined' && data.coins > 0) {
@@ -286,7 +285,7 @@ function enableGuestModeBtn() {
   if (btn) {
     btn.style.background = 'linear-gradient(90deg,#059669,#10b981)';
     btn.style.color = '#fff';
-    btn.textContent = '▶ Play as Guest (Click Here!)';
+    btn.textContent = 'Play as Guest (click here)';
     btn.style.animation = 'adPulse 1s infinite';
   }
 }

@@ -1,7 +1,7 @@
 // Offline play: network first (so updates arrive), saved copy when there is no internet.
-const CACHE='apex-v6';
+const CACHE='apex-v7';
 const FILES=['./','index.html','css/style.css','manifest.webmanifest','about.html','privacy.html','how-to-play.html',
-'js/gl.js','js/cars.js','js/world.js','js/services.js','js/game.js','js/supabase-auth.js','js/auth-ui.js','js/multiplayer.js','js/multiplayer-ui.js','js/podium.js','js/online.js',
+'css/festival.css','js/icons.js','js/gl.js','js/cars.js','js/world.js','js/services.js','js/game.js','js/supabase-auth.js','js/auth-ui.js','js/multiplayer.js','js/multiplayer-ui.js','js/podium.js','js/online.js',
 'icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==CACHE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));

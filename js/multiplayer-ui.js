@@ -20,8 +20,8 @@ function showMultiplayerMenu() {
     <div id="multiplayerMenu" class="modal">
       <div class="panel multiplayer-panel">
         <div class="mp-header">
-          <h2>🎮 Multiplayer</h2>
-          <button onclick="closeMultiplayerMenu()" class="close-btn">✕</button>
+          <h2>${I('gamepad')} Multiplayer</h2>
+          <button onclick="closeMultiplayerMenu()" class="close-btn">${I('close')}</button>
         </div>
         <div class="mp-tabs">
           <button class="mp-tab active" data-tab="lobbies">Lobbies</button>
@@ -31,8 +31,8 @@ function showMultiplayerMenu() {
 
         <div id="lobbiesTab" class="mp-tab-content active">
           <div class="mp-actions">
-            <button onclick="showCreateLobbyDialog()" class="primary">➕ Create Lobby</button>
-            <button onclick="refreshLobbies()">🔄 Refresh</button>
+            <button onclick="showCreateLobbyDialog()" class="primary">${I('plus')} Create Lobby</button>
+            <button onclick="refreshLobbies()">${I('refresh')} Refresh</button>
           </div>
           <div id="lobbiesList" class="mp-list"><p class="loading">Loading lobbies</p></div>
         </div>
@@ -40,7 +40,7 @@ function showMultiplayerMenu() {
         <div id="friendsTab" class="mp-tab-content">
           <div class="mp-search">
             <input type="text" id="playerSearch" placeholder="Search players by username..." autocomplete="off" autocapitalize="off">
-            <button onclick="handlePlayerSearch()">🔍</button>
+            <button onclick="handlePlayerSearch()">${I('search')}</button>
           </div>
           <div id="searchResults" class="mp-list"></div>
           <div id="friendsBody"></div>
@@ -92,7 +92,7 @@ async function refreshLobbies() {
     return `
       <div class="lobby-item ${isFull ? 'full' : ''}">
         <div class="lobby-info">
-          <h4>${escapeHtml(lobby.lobby_name)} ${hasPassword ? '🔒' : ''}</h4>
+          <h4>${escapeHtml(lobby.lobby_name)} ${hasPassword ? I('lock') : ''}</h4>
           <p>${playerCount}/${lobby.max_players} players</p>
         </div>
         <button onclick="handleJoinLobby('${lobby.id}', ${hasPassword})" ${isFull ? 'disabled' : ''} class="primary">${isFull ? 'Full' : 'Join'}</button>
@@ -183,7 +183,7 @@ function showLobbyRoom() {
             <h2>${escapeHtml(currentLobby.lobby_name)}</h2>
             <p class="lobby-info-text" id="lobbyHint">${isHost ? `Race on <b>${escapeHtml(mapName)}</b> (your garage Map &amp; Weather). Waiting for players...` : 'The host picks the map and weather. Press Ready.'}</p>
           </div>
-          <button onclick="handleLeaveLobby()" class="close-btn">✕ Leave</button>
+          <button onclick="handleLeaveLobby()" class="close-btn">${I('close')} Leave</button>
         </div>
         <div class="lobby-content">
           <div class="lobby-players"><h3>Players</h3><div id="lobbyPlayersList"></div></div>
@@ -218,8 +218,8 @@ async function updateLobbyPlayers() {
       const host = p.player_id === currentLobby.host_id;
       const ready = host || p.ready;
       return `<div class="lobby-player ${ready ? 'ready' : ''}">
-        <span>${escapeHtml(p.username)} ${host ? '👑' : ''}<small style="display:block;color:#64748b">${escapeHtml(p.car_name || '')}</small></span>
-        <span>${ready ? '✅ Ready' : '⏳ Not ready'}</span></div>`;
+        <span>${escapeHtml(p.username)} ${host ? I('crown') : ''}<small style="display:block;color:#64748b">${escapeHtml(p.car_name || '')}</small></span>
+        <span>${ready ? I('check')+' Ready' : I('clock')+' Not ready'}</span></div>`;
     }).join('');
 
     if (currentLobby.host_id === currentPlayer.id) {
@@ -281,7 +281,7 @@ async function handleStartRace() {
 // ---------- friends ----------
 function updateFriendsList() {
   const badge = document.getElementById('reqBadge');
-  if (badge) badge.textContent = friendRequests.length ? ` 🔴${friendRequests.length}` : '';
+  if (badge) badge.textContent = friendRequests.length ? ` (${friendRequests.length})` : '';
   const body = document.getElementById('friendsBody');
   if (!body) return;
 
@@ -300,7 +300,7 @@ function updateFriendsList() {
     <h3>Your friends (${friendsList.length})</h3>
     <div class="mp-list">${friendsList.length === 0 ? '<p class="empty">No friends yet. Search a username above.</p>' : friendsList.map(f => `
       <div class="friend-item ${f.is_online ? 'online' : ''}">
-        <div class="friend-info"><span>${f.is_online ? '🟢' : '⚪'} ${escapeHtml(f.username)}</span><small>${escapeHtml(f.is_online ? f.current_status : 'offline')}</small></div>
+        <div class="friend-info"><span>${dot(f.is_online)} ${escapeHtml(f.username)}</span><small>${escapeHtml(f.is_online ? f.current_status : 'offline')}</small></div>
         <div class="friend-actions">
           ${f.is_online ? `<button class="primary" onclick="inviteToLobby('${f.friend_id}')">Invite</button>` : ''}
           <button onclick="removeFriend('${f.friend_id}')">Remove</button>
@@ -324,10 +324,10 @@ async function handlePlayerSearch() {
     return `
       <div class="player-item">
         <div class="player-info">
-          <span>${player.is_online ? '🟢' : '⚪'} ${escapeHtml(player.username)}</span>
+          <span>${dot(player.is_online)} ${escapeHtml(player.username)}</span>
           <small>${player.total_wins || 0} wins</small>
         </div>
-        ${!isSelf && !isFriend ? `<button onclick="sendFriendRequest('${player.player_id}')" class="primary">Add Friend</button>` : (isFriend ? '<small>Friends ✓</small>' : '')}
+        ${!isSelf && !isFriend ? `<button onclick="sendFriendRequest('${player.player_id}')" class="primary">Add Friend</button>` : (isFriend ? '<small>Friends</small>' : '')}
       </div>`;
   }).join('');
 }
@@ -344,7 +344,7 @@ function updateOnlinePlayersList() {
     const isFriend = friendsList.some(f => f.friend_id === player.player_id);
     return `
       <div class="online-item ${isSelf ? 'self' : ''}">
-        <div class="online-info"><span>🟢 ${escapeHtml(player.username)} ${isSelf ? '(You)' : ''}</span><small>${escapeHtml(player.status)}</small></div>
+        <div class="online-info"><span>${dot(true)} ${escapeHtml(player.username)} ${isSelf ? '(You)' : ''}</span><small>${escapeHtml(player.status)}</small></div>
         ${!isSelf && !isFriend ? `<button onclick="sendFriendRequest('${player.player_id}')">Add Friend</button>` : ''}
       </div>`;
   }).join('');

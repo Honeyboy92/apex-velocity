@@ -1,0 +1,71 @@
+/* Apex Velocity "Festival" interface skin - loaded after style.css */
+:root{--ac:#ff5b1f;--ac2:#ffc21a;--ink:#0b0e17;--glass:rgba(10,13,22,.72);--line:rgba(255,255,255,.14)}
+.ic{width:1.15em;height:1.15em;vertical-align:-.2em;flex:none}
+button .ic,summary .ic{margin-right:6px}
+.close-btn .ic,.switch .ic,#pauseBtn .ic,#touch .ic{margin:0}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#64748b;margin-right:6px;vertical-align:1px}
+.dot.on{background:#22e36b;box-shadow:0 0 8px #22e36b}
+.medal{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#2a3042;font:800 13px system-ui;color:#cbd5e1;border:2px solid #3d455c}
+.medal.m1{background:linear-gradient(135deg,#ffe27a,#d69a00);color:#3a2a00;border-color:#fff0a8}
+.medal.m2{background:linear-gradient(135deg,#f1f5f9,#94a3b8);color:#1e293b;border-color:#fff}
+.medal.m3{background:linear-gradient(135deg,#f0b27a,#a8602a);color:#2e1708;border-color:#ffd2a8}
+.pips{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.pips u{width:9px;height:9px;transform:skewX(-20deg);background:#ffffff22;display:block}
+.pips u.on{background:var(--ac2)}
+summary::before{content:'';width:0;height:0;border-left:7px solid var(--ac);border-top:5px solid transparent;border-bottom:5px solid transparent;font-size:0}
+
+/* panels: sharp angled glass instead of rounded boxes */
+.panel{background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:0;
+  clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));box-shadow:none}
+.panel:hover{border-color:var(--line)}
+button,select{border-radius:0;text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:12px}
+button.primary,#raceBtn{background:linear-gradient(100deg,var(--ac),var(--ac2));color:#16100a;border:0;
+  clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+button.ad{background:#17212f;border:1px solid #2f9e6a;color:#7ff0b3}
+
+/* header bar */
+#lobby header{left:0;top:0;right:0;padding:12px 24px 14px;border:0;border-bottom:3px solid var(--ac);justify-content:space-between;clip-path:none;
+  background:linear-gradient(180deg,rgba(5,7,12,.92),rgba(5,7,12,.4))}
+#lobby header h1{font:900 italic 26px/1 system-ui;letter-spacing:.08em;text-transform:uppercase}
+#lobby header h1 span{color:var(--ac)}
+.coin{display:inline-flex;align-items:center;gap:8px;font:800 20px system-ui;color:var(--ac2)}
+.coin small{font-size:11px;color:#94a3b8;letter-spacing:.14em}
+
+/* car card: left, with big name */
+#carPanel{left:24px;top:84px;width:320px}
+#carName{font:900 italic 30px/1.05 system-ui;text-transform:uppercase;letter-spacing:.03em}
+#carTag{color:var(--ac2);text-transform:uppercase;letter-spacing:.14em;font-size:11px}
+.stat{grid-template-columns:96px 1fr}
+.stat span{text-transform:uppercase;letter-spacing:.1em;font-size:10px;color:#9aa6c0}
+i{height:6px;border-radius:0;transform:skewX(-20deg)}
+i b{background:linear-gradient(90deg,var(--ac),var(--ac2));box-shadow:none;border-radius:0}
+.switch button{padding:8px 10px}
+
+/* right side tuning panel */
+#shop{right:24px;top:84px;width:300px;max-height:calc(100dvh - 190px)}
+#upgrades button{background:#ffffff0d;border:1px solid var(--line);padding:8px 10px}
+#upgrades button:hover:not(:disabled){border-color:var(--ac)}
+#upgrades b{color:var(--ac2)}
+
+/* bottom event bar */
+#lobby footer{left:0;right:0;bottom:0;padding:14px 24px;gap:10px;background:linear-gradient(0deg,rgba(5,7,12,.95),rgba(5,7,12,.5));border-top:3px solid var(--ac);clip-path:none}
+#lobby footer select{background:#121826;border:1px solid var(--line);color:#e5e9f5;padding:10px 12px}
+#raceBtn{padding:14px 54px;font-size:18px;order:-1}
+#trialBtn,#multiplayerBtn{padding:14px 26px}
+#multiplayerBtn,#loginBtn{background:#1a2235!important;color:#fff;border:1px solid var(--ac)!important;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+#logoutBtn{background:#2a1316!important;border:1px solid #c2414b!important}
+#userDisplay{color:var(--ac2)!important;text-transform:uppercase;letter-spacing:.08em}
+nav{margin-left:auto}
+
+/* in-race HUD */
+#hud .tl{top:18px;left:24px;border-left:4px solid var(--ac)}
+#pos{font:900 italic 44px/1 system-ui;color:#fff}
+.gauges{right:24px;bottom:20px;width:260px;border-right:4px solid var(--ac)}
+.speed b{font:900 italic 60px/1 system-ui;text-shadow:none;color:#fff}
+.gauges label{font-size:10px;letter-spacing:.14em;color:#9aa6c0}
+#touch button{border-radius:14px;display:grid;place-items:center;font-weight:900}
+.modal .panel{border-top:3px solid var(--ac)}
+.standing-row{display:flex;align-items:center;gap:10px;padding:5px 8px}
+.standing-you{background:linear-gradient(90deg,rgba(255,91,31,.3),transparent)}
+.auth-overlay .auth-container,.multiplayer-panel{border-top:3px solid var(--ac)}
+@media (max-width:760px){#carPanel{width:auto;right:12px;left:12px;top:64px}#shop{display:none}#raceBtn{padding:12px 30px}#lobby header h1{font-size:18px}}
