@@ -69,3 +69,18 @@ nav{margin-left:auto}
 .standing-you{background:linear-gradient(90deg,rgba(255,91,31,.3),transparent)}
 .auth-overlay .auth-container,.multiplayer-panel{border-top:3px solid var(--ac)}
 @media (max-width:760px){#carPanel{width:auto;right:12px;left:12px;top:64px}#shop{display:none}#raceBtn{padding:12px 30px}#lobby header h1{font-size:18px}}
+
+/* login + multiplayer screens in the same style */
+.auth-container,.multiplayer-panel,.lobby-room-panel{border-radius:0!important;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));background:var(--glass)!important;border:1px solid var(--line)!important;border-top:3px solid var(--ac)!important}
+.auth-header h1{font:900 italic 34px/1 system-ui!important;letter-spacing:.08em;text-transform:uppercase;background:none!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important}
+.auth-header h1 span{color:var(--ac);-webkit-text-fill-color:var(--ac)}
+.auth-form h2,.mp-header h2{text-transform:uppercase;letter-spacing:.08em;font-style:italic}
+.auth-form input,.multiplayer-panel input,.multiplayer-panel select{border-radius:0!important;background:#121826!important;border:1px solid var(--line)!important}
+.auth-form input:focus,.multiplayer-panel input:focus{border-color:var(--ac)!important;outline:none}
+.auth-form a,.auth-switch a{color:var(--ac2)!important}
+.mp-tabs button{border-radius:0;background:transparent;border:0;border-bottom:3px solid transparent;clip-path:none}
+.mp-tabs button.active{border-bottom-color:var(--ac);color:var(--ac2)}
+.lobby-item,.friend-item,.player-item,.online-item{border-radius:0!important;border-left:3px solid var(--ac)!important;background:#ffffff0a!important}
+.close-btn{background:#1a2235!important;clip-path:none;border:1px solid var(--line)!important}
+.guest-btn{border-radius:0!important}
+.auth-form{border-radius:0!important;background:transparent!important;border:0!important;box-shadow:none!important}

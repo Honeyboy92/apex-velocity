@@ -1,5 +1,5 @@
 // Offline play: network first (so updates arrive), saved copy when there is no internet.
-const CACHE='apex-v7';
+const CACHE='apex-v8';
 const FILES=['./','index.html','css/style.css','manifest.webmanifest','about.html','privacy.html','how-to-play.html',
 'css/festival.css','js/icons.js','js/gl.js','js/cars.js','js/world.js','js/services.js','js/game.js','js/supabase-auth.js','js/auth-ui.js','js/multiplayer.js','js/multiplayer-ui.js','js/podium.js','js/online.js',
 'icons/icon-192.png','icons/icon-512.png'];

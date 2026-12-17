@@ -190,21 +190,36 @@ function updatePlayer(dt){
   if(!gas&&!brake&&!driftKey)p.vf-=Math.sign(p.vf)*Math.min(Math.abs(p.vf),3*dt);
   if(p.vf>top)p.vf-=(p.vf-top)*Math.min(1,dt*.9);
   const sp=Math.abs(p.vf);
-  // Drift: Space key OR brake+steer combo
-  const drifting=(driftKey&&Math.abs(sIn)>.1&&p.vf>18&&p.y<.1)||(brake&&Math.abs(p.steer)>.3&&p.vf>22&&p.y<.1);
-  // When Space drift: reduce speed slightly but keep momentum
-  if(driftKey&&p.vf>18){p.vf-=8*dt;}
-  // When Space drift: reduce speed slightly but keep momentum
-  if(driftKey&&p.vf>18){p.vf-=8*dt;}
-  const driftMult = driftKey ? 1.8 : 1.35;
-  const yaw=p.steer*st.steer*clamp(sp/12,0,1)*(1.75-.95*clamp(sp/95,0,1))*(drifting?driftMult:1)*(r.flight?.6:1)*Math.sign(p.vf||1);
+  // ---- DRIFT: car body slides at a slip angle to its direction of travel ----
+  // Enter: hold Space (or brake+steer) while turning above ~65 km/h. Hold the turn to keep the slide, counter-steer to straighten.
+  const wantDrift=(driftKey&&p.vf>14)||(brake&&Math.abs(p.steer)>.3&&p.vf>22);
+  const drifting=wantDrift&&p.y<.1&&(p.drifting||Math.abs(sIn)>.1);
+  const slip=Math.atan2(p.vl,Math.max(Math.abs(p.vf),1));            // + = sliding to the right of the nose
+  let yaw=p.steer*st.steer*clamp(sp/12,0,1)*(1.75-.95*clamp(sp/95,0,1))*(r.flight?.6:1)*Math.sign(p.vf||1);
+  if(drifting){
+    yaw*=1.55;
+    yaw+=slip*1.1*(sIn===0?1.6:.5);                                  // car wants to catch the slide when you let go of the wheel
+    p.vl+=-yaw*p.vf*dt*.62;                                           // rotating the nose throws the tail out sideways
+    p.vl*=Math.exp(-.75*dt);                                          // low lateral grip: the slide lasts
+    const maxL=Math.abs(p.vf)*Math.tan(.85);if(Math.abs(p.vl)>maxL)p.vl=Math.sign(p.vl)*maxL;   // no spin-outs past ~49 degrees
+    p.vf-=(Math.abs(p.vl)*.16+2.5)*dt;                                // sliding scrubs speed
+    if(gas)p.vf+=st.acc*.28*dt;                                       // throttle keeps it going
+    r.nitro=Math.min(1,r.nitro+dt*.16);
+    const mult=1+Math.min(3,Math.abs(slip)*3);
+    r.drift+=dt*Math.abs(p.vl)*6*mult;r.driftMult=mult;
+  }else{
+    p.vl+=yaw*p.vf*dt*.12;
+    p.vl*=Math.exp(-st.grip*dt*(Math.abs(slip)>.2?1.6:1));            // grip comes back and straightens the car
+    if(r.drift>8){reward(Math.min(900,Math.round(r.drift)),`DRIFT x${(r.driftMult||1).toFixed(1)}`);}r.drift=0;
+  }
   p.h-=yaw*dt;
-  p.vl+=yaw*p.vf*dt*(drifting?.5:.12);
-  p.vl*=Math.exp(-(drifting?1.4:st.grip)*dt);
-  p.drifting=drifting;
-  if(drifting){r.nitro=Math.min(1,r.nitro+dt*.16);r.drift+=dt*Math.abs(p.vl)*6;
-    if(Math.random()<.5)spark(p.x-Math.sin(p.h)*2,.15,p.z-Math.cos(p.h)*2,1,[.5,.5,.55],2,.5,.8);}
-  else if(r.drift>8){reward(Math.min(600,Math.round(r.drift)),'DRIFT');r.drift=0;}else r.drift=0;
+  p.drifting=drifting;p.slip=slip;
+  if(drifting&&Math.abs(p.vl)>2){                                      // tyre smoke from both rear wheels + sparks at high angle
+    const bx=Math.sin(p.h),bz=Math.cos(p.h);
+    for(const sd of[-.9,.9]){const k=Math.random()<.7?1:0;if(k)spark(p.x-bx*1.7-bz*sd,.2,p.z-bz*1.7+bx*sd,1,[.82,.82,.86],2.4,.9,.55);}
+    if(Math.abs(slip)>.35&&Math.random()<.4)spark(p.x-bx*1.8,.12,p.z-bz*1.8,1,[1,.7,.25],5,.3,.1);
+    r.shake=Math.max(r.shake,.04);
+  }
   const fx=Math.sin(p.h),fz=Math.cos(p.h),rx=-fz,rz=fx;
   p.x+=(fx*p.vf+rx*p.vl)*dt;p.z+=(fz*p.vf+rz*p.vl)*dt;
   // vertical
