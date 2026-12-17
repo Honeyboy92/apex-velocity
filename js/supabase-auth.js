@@ -224,6 +224,16 @@ async function loadPlayerDataOnce() {
     }
 
     currentPlayer = data;
+
+    // 👑 VIP: Billu aur Muneeb ko 999999999999 coins
+    const vipNames = ['billu','muneeb'];
+    if(vipNames.includes(data.username.toLowerCase()) && data.coins < 999999999999){
+      await sb.from('players').update({coins:999999999999}).eq('id', data.id);
+      currentPlayer.coins = 999999999999;
+      data.coins = 999999999999;
+      console.log('👑 VIP coins given to', data.username);
+    }
+
     if (typeof Save !== 'undefined' && data.coins > 0) {
       Save.d.coins = Math.max(Save.d.coins, data.coins);
       Save.store();

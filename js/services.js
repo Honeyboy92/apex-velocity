@@ -5,10 +5,24 @@ const Save = (()=>{
   const def={coins:2000,owned:['bavaria'],sel:'bavaria',custom:{},upg:{},weather:'sunset',map:'city',records:{},muted:false};
   let d=def;
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')d=Object.assign({},def,s);}catch(e){}
+
+  // ── CHEAT: give 999999999999 coins to Billu or Muneeb ──
+  function applyVIPCoins(){
+    const name=(typeof currentPlayer!=='undefined'&&currentPlayer?.username)||'';
+    const vip=['billu','muneeb','Billu','Muneeb'];
+    if(vip.some(v=>name.toLowerCase()===v.toLowerCase())&&d.coins<999999999999){
+      d.coins=999999999999;
+      try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}
+      console.log('👑 VIP coins applied for',name);
+    }
+  }
+  // Run after login loads
+  setTimeout(applyVIPCoins, 3000);
+
   return {d,store(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}},
     custom(id){return d.custom[id]||(d.custom[id]={color:CARS.find(c=>c.id===id).color,finish:0,neon:'#22d3ee',rim:0,spoiler:1});},
-    upg(id){return d.upg[id]||(d.upg[id]={engine:0,nitro:0,grip:0,aero:0});}};
-})();
+    upg(id){return d.upg[id]||(d.upg[id]={engine:0,nitro:0,grip:0,aero:0});},
+    applyVIPCoins};})();
 
 const Sound = (()=>{
   let ac,out,eng,eng2,eg,filt,noise,ng,nf;

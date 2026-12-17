@@ -2,6 +2,7 @@
   "name": "apex-velocity",
   "version": "1.0.0",
   "description": "Apex Velocity - 3D Racing Game",
+  "author": "Rao Muneeb Abbas",
   "main": "electron/main.js",
   "scripts": {
     "start": "electron .",
@@ -10,9 +11,24 @@
   "build": {
     "appId": "com.apexvelocity.game",
     "productName": "Apex Velocity",
+    "artifactName": "ApexVelocity-Setup.exe",
     "win": {
-      "target": "portable",
-      "icon": "electron/icon.ico"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "electron/icon.ico",
+      "requestedExecutionLevel": "asInvoker"
+    },
+    "nsis": {
+      "oneClick": true,
+      "deleteAppDataOnUninstall": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Apex Velocity",
+      "artifactName": "ApexVelocity-Setup.exe"
     },
     "files": [
       "**/*",
@@ -21,7 +37,10 @@
       "!*.md",
       "!*.sql",
       "!.git/**/*",
-      "!package-lock.json"
+      "!*.zip",
+      "!package-lock.json",
+      "!apex-velocity-*.zip",
+      "!ApexVelocity-*.zip"
     ]
   },
   "devDependencies": {
