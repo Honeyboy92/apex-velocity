@@ -61,16 +61,12 @@ select:focus{border-color:var(--cyan)}
   position:fixed;inset:0;
   display:flex;flex-direction:column;
   overflow:hidden;
-  z-index:3; /* above canvas */
-  pointer-events:none; /* let canvas receive events when not on UI */
+  z-index:3;
+  background:transparent;
+  pointer-events:none;
 }
 /* Re-enable pointer events on actual UI elements */
-#lobby .topbar,
-#lobby .garage-grid,
-#lobby .g-card,
-#lobby .g-center,
-#lobby #shop,
-#lobby footer{pointer-events:all}
+.topbar,.g-card,.g-center,#shop{pointer-events:all}
 
 .topbar{
   display:flex;justify-content:space-between;align-items:center;
@@ -120,12 +116,9 @@ select:focus{border-color:var(--cyan)}
   gap:12px;padding:0 12px 12px;
   min-height:0;
   align-items:start;
+  background:transparent; /* show 3D car through */
 }
-
-/* Cards sit at top, not stretched full height */
-.g-card{
-  align-self:start;
-}
+.g-card{align-self:start}
 #shop{
   align-self:start;
   max-height:calc(100dvh - 90px);
@@ -154,7 +147,14 @@ i b{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(-
 .note-text{color:#86efac;font-size:11px;text-align:center}
 
 /* ── CENTER ── */
-.g-center{display:flex;flex-direction:column;gap:10px;justify-content:center}
+/* Center is transparent - 3D car shows through! */
+.g-center{
+  display:flex;flex-direction:column;gap:10px;
+  justify-content:flex-end; /* buttons at bottom */
+  padding-bottom:16px;
+  background:transparent;
+  pointer-events:all;
+}
 
 /* Map button */
 .map-btn{
