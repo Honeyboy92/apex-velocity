@@ -484,7 +484,7 @@ function loop(now){
   }
   requestAnimationFrame(loop);
 }
-$('mapSel').innerHTML=Object.entries(MAPS).map(([k,m])=>`<option value="${k}">${m.label}</option>`).join('');
 $('weather').innerHTML=Object.entries(WEATHER).map(([k,w])=>`<option value="${k}">${w.label}</option>`).join('');
+$('weather').value=Save.d.weather||'rain';
 refreshLobbyCar();renderLobby();requestAnimationFrame(loop);
 window.Apex={get race(){return race;},tryFlight,setCam(n){camMode=n;if(race)race.cam=null;}};
