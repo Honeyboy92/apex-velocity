@@ -16,7 +16,18 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
-<canvas id="gl"></canvas><canvas id="fx"></canvas><div id="slowmo"></div>
+
+<!-- ══════════════════════════════════════════════
+     CANVAS LAYERS
+══════════════════════════════════════════════ -->
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="slowmo"></div>
+<canvas id="particles"></canvas>
+
+<!-- ══════════════════════════════════════════════
+     TOAST
+══════════════════════════════════════════════ -->
 <div id="toast" role="status"></div>
 
 <!-- ══════════════════════════════════════════════
@@ -129,46 +140,107 @@
 </div>
 
 <!-- ══════════════════════════════════════════════
+     DAILY REWARDS MODAL
+══════════════════════════════════════════════ -->
+<div id="dailyRewardsModal" class="modal" style="display:none" onclick="if(event.target===this)closeDailyRewards()">
+  <div class="daily-panel">
+    <div class="daily-head">
+      <h2>🎁 Daily Reward</h2>
+      <button class="icon-btn" onclick="closeDailyRewards()">✕</button>
+    </div>
+    <div class="daily-body">
+      <div class="daily-icon">🏆</div>
+      <h3 id="dailyTitle">Come back every day!</h3>
+      <p id="dailySub" class="daily-sub">Keep your streak going for bigger rewards.</p>
+      <div id="dailyCoins" class="daily-coins"></div>
+      <div class="daily-streak">
+        <div id="dailyStreakDots" class="streak-dots"></div>
+        <span id="dailyStreakLabel" class="streak-label"></span>
+      </div>
+    </div>
+    <button id="dailyClaimBtn" class="primary w100" onclick="claimDailyReward()">Claim Reward</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
      MAIN LOBBY
 ══════════════════════════════════════════════ -->
 <main id="lobby">
 
-  <!-- TOP BAR -->
-  <header class="topbar">
-    <div class="topbar-logo">APEX <span>VELOCITY</span></div>
-    <div class="topbar-right">
-      <div class="coin-pill">◎ <b id="coins">0</b></div>
-      <div id="userDisplay" class="user-pill" style="display:none"></div>
-      <button id="loginBtn" class="btn-green" onclick="showAuthUI()">🔐 Sign In</button>
-      <button class="btn-gear" onclick="openSettings()" aria-label="Settings">⚙️</button>
+  <!-- ── TOP-RIGHT PROFILE CHIP ── -->
+  <div class="topbar-right">
+    <div class="coin-pill">◎ <b id="coins">0</b></div>
+    <div id="userDisplay" class="user-pill" style="display:none"></div>
+    <button id="loginBtn" class="btn-green" onclick="showAuthUI()">🔐 Sign In</button>
+    <!-- Legacy mute/gfx buttons kept for game.js compatibility (hidden) -->
+    <button id="muteBtn" style="display:none" aria-hidden="true"></button>
+    <button id="gfxBtn"  style="display:none" aria-hidden="true"></button>
+  </div>
+
+  <!-- ── LEFT SIDEBAR ── -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">AV</div>
+      <div class="logo-text">
+        <span class="logo-apex">APEX</span>
+        <span class="logo-velocity">VELOCITY</span>
+      </div>
     </div>
-  </header>
 
-  <!-- GARAGE GRID -->
-  <div class="garage-grid">
+    <div class="sidebar-nav">
+      <button class="nav-btn nav-btn--play" id="navPlay" onclick="navPlay()">
+        <span class="nav-icon">🏁</span>
+        <span class="nav-label">PLAY</span>
+        <span class="nav-arrow">›</span>
+      </button>
+      <button class="nav-btn" id="navGarage" onclick="showGarageMenu()">
+        <span class="nav-icon">🏎️</span>
+        <span class="nav-label">GARAGE</span>
+        <span class="nav-arrow">›</span>
+      </button>
+      <button class="nav-btn" id="navMaps" onclick="showMapPicker()">
+        <span class="nav-icon">🗺️</span>
+        <span class="nav-label">MAPS</span>
+        <span class="nav-arrow">›</span>
+      </button>
+      <button class="nav-btn" id="navMultiplayer" onclick="navMultiplayer()">
+        <span class="nav-icon">🎮</span>
+        <span class="nav-label">MULTIPLAYER</span>
+        <span class="nav-arrow">›</span>
+      </button>
+      <button class="nav-btn" id="navSettings" onclick="openSettings()">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">SETTINGS</span>
+        <span class="nav-arrow">›</span>
+      </button>
+      <button class="nav-btn nav-btn--quit" id="navQuit" onclick="navQuit()" style="display:none">
+        <span class="nav-icon">🚪</span>
+        <span class="nav-label">QUIT</span>
+        <span class="nav-arrow">›</span>
+      </button>
+    </div>
 
-    <!-- ── LEFT: CAR SELECTOR ── -->
-    <section id="carPanel" class="g-card">
-      <div class="car-switcher">
-        <button id="prev" class="arrow-btn" aria-label="Previous">‹</button>
-        <div class="car-title">
-          <h2 id="carName"></h2>
-          <p id="carTag"></p>
-        </div>
-        <button id="next" class="arrow-btn" aria-label="Next">›</button>
+    <div class="sidebar-player" id="sidebarPlayer">
+      <div class="player-avatar">👤</div>
+      <div class="player-info">
+        <span class="player-name" id="sidebarPlayerName">Guest</span>
+        <span class="player-level" id="sidebarPlayerLevel">Level 1</span>
       </div>
-      <div id="stats"></div>
-      <div class="car-actions">
-        <button id="buyBtn" class="primary w100"></button>
-        <p id="tdNote" class="note-text">Test drive unlocked for 1 race</p>
-        <button id="adDrive" class="btn-ad w100" hidden>▶ Ad: 1-race test drive</button>
-      </div>
-    </section>
+    </div>
+  </nav>
 
-    <!-- ── CENTER: ACTIONS ── -->
-    <section class="g-center">
+  <!-- ══ MAIN VIEW ══ -->
+  <div class="menu-main" id="menuMain">
 
-      <!-- Map button -->
+    <!-- Center brand overlay -->
+    <div class="center-brand">
+      <div class="brand-eyebrow">FREE 3D BROWSER RACING</div>
+      <h1 class="brand-title">APEX<br><span>VELOCITY</span></h1>
+      <p class="brand-tagline">Race · Drift · Boost · Fly</p>
+    </div>
+
+    <!-- Map & race type quick-select -->
+    <div class="main-controls">
       <button class="map-btn" onclick="showMapPicker()">
         <span id="mapBtnEmoji" class="map-btn-emoji">🌆</span>
         <div class="map-btn-info">
@@ -178,7 +250,6 @@
         <span class="map-btn-chevron">›</span>
       </button>
 
-      <!-- RACE BUTTONS -->
       <div class="race-btns">
         <button id="raceBtn" class="btn-race">
           <span class="race-btn-icon">🏁</span>
@@ -192,44 +263,122 @@
         </button>
       </div>
 
-      <!-- MULTIPLAYER -->
       <button id="multiplayerBtn" class="btn-mp" onclick="showMultiplayerMenu()" style="display:none">
         <span>🎮</span> Multiplayer
       </button>
 
-      <!-- AD COINS -->
       <button id="adCoins" class="btn-ad w100" hidden>▶ Watch ad: +1,000 coins</button>
+    </div>
 
-    </section>
-
-    <!-- ── RIGHT: CUSTOMIZE & UPGRADES ── -->
-    <section id="shop" class="g-card">
-      <details open>
-        <summary><span>🎨</span> Customize</summary>
-        <div class="color-pickers">
-          <label class="color-pick">
-            <span>Paint</span>
-            <input type="color" id="paint">
-          </label>
-          <label class="color-pick">
-            <span>Neon</span>
-            <input type="color" id="neon">
-          </label>
+    <!-- Bottom feature cards -->
+    <div class="bottom-cards">
+      <div class="feature-card feature-card--maps" onclick="showMapPicker()">
+        <div class="card-glow"></div>
+        <div class="card-icon">🗺️</div>
+        <div class="card-body">
+          <h4>New Maps</h4>
+          <p>3 unique tracks</p>
         </div>
-        <div class="style-btns">
-          <button id="finishBtn" class="style-btn"></button>
-          <button id="rimBtn" class="style-btn"></button>
-          <button id="spoilerBtn" class="style-btn"></button>
-        </div>
-      </details>
-      <details open>
-        <summary><span>⚡</span> Upgrades</summary>
-        <div id="upgrades"></div>
-      </details>
-    </section>
+        <div class="card-arrow">›</div>
+      </div>
 
-  </div>
-</main>
+      <div class="feature-card feature-card--mp" onclick="navMultiplayer()">
+        <div class="card-glow"></div>
+        <div class="card-icon">🎮</div>
+        <div class="card-body">
+          <h4>Multiplayer Racing</h4>
+          <p>Race friends online</p>
+        </div>
+        <div class="card-arrow">›</div>
+      </div>
+
+      <div class="feature-card feature-card--reward" onclick="showDailyRewards()">
+        <div class="card-glow"></div>
+        <div class="card-icon">🎁</div>
+        <div class="card-body">
+          <h4>Daily Rewards</h4>
+          <p id="dailyCardSub">Claim today's coins</p>
+        </div>
+        <div class="card-arrow">›</div>
+      </div>
+    </div>
+
+  </div><!-- /menu-main -->
+
+  <!-- ══ GARAGE VIEW ══ -->
+  <div class="menu-garage" id="menuGarage" style="display:none">
+
+    <div class="garage-header">
+      <button class="back-btn" onclick="showMainMenu()">‹ Back</button>
+      <h2 class="garage-title">🏎️ Garage</h2>
+    </div>
+
+    <div class="garage-grid">
+
+      <!-- LEFT: CAR SELECTOR -->
+      <section id="carPanel" class="g-card">
+        <div class="car-switcher">
+          <button id="prev" class="arrow-btn" aria-label="Previous">‹</button>
+          <div class="car-title">
+            <h2 id="carName"></h2>
+            <p id="carTag"></p>
+          </div>
+          <button id="next" class="arrow-btn" aria-label="Next">›</button>
+        </div>
+        <div id="stats"></div>
+        <div class="car-actions">
+          <button id="buyBtn" class="primary w100"></button>
+          <p id="tdNote" class="note-text">Test drive unlocked for 1 race</p>
+          <button id="adDrive" class="btn-ad w100" hidden>▶ Ad: 1-race test drive</button>
+        </div>
+      </section>
+
+      <!-- CENTER SPACER (3D canvas shows through) -->
+      <div class="garage-center"></div>
+
+      <!-- RIGHT: CUSTOMIZE & UPGRADES -->
+      <section id="shop" class="g-card">
+        <details open>
+          <summary><span>🎨</span> Customize</summary>
+          <div class="color-pickers">
+            <label class="color-pick">
+              <span>Paint</span>
+              <input type="color" id="paint">
+            </label>
+            <label class="color-pick">
+              <span>Neon</span>
+              <input type="color" id="neon">
+            </label>
+          </div>
+          <div class="style-btns">
+            <button id="finishBtn" class="style-btn"></button>
+            <button id="rimBtn" class="style-btn"></button>
+            <button id="spoilerBtn" class="style-btn"></button>
+          </div>
+        </details>
+        <details open>
+          <summary><span>⚡</span> Upgrades</summary>
+          <div id="upgrades"></div>
+        </details>
+      </section>
+
+    </div><!-- /garage-grid -->
+
+    <!-- Garage race buttons -->
+    <div class="garage-race-btns">
+      <button class="map-btn" onclick="showMapPicker()">
+        <span class="map-btn-emoji">🗺️</span>
+        <div class="map-btn-info">
+          <span class="map-btn-label">Track</span>
+          <span class="map-btn-name" id="garageBtnName">Neon City</span>
+        </div>
+        <span class="map-btn-chevron">›</span>
+      </button>
+    </div>
+
+  </div><!-- /menu-garage -->
+
+</main><!-- /#lobby -->
 
 <!-- ══════════════════════════════════════════════
      HUD
@@ -254,7 +403,9 @@
 </div>
 <div id="cluster" hidden></div>
 
-<!-- TOUCH -->
+<!-- ══════════════════════════════════════════════
+     TOUCH CONTROLS
+══════════════════════════════════════════════ -->
 <div id="touch" hidden>
   <div class="steer">
     <button data-k="left" aria-label="Left">◀</button>
@@ -267,7 +418,9 @@
   </div>
 </div>
 
-<!-- PAUSE -->
+<!-- ══════════════════════════════════════════════
+     PAUSE
+══════════════════════════════════════════════ -->
 <div id="pause" class="modal" hidden>
   <div class="panel modal-box">
     <h2>⏸ Paused</h2>
@@ -278,7 +431,9 @@
   </div>
 </div>
 
-<!-- RESULTS -->
+<!-- ══════════════════════════════════════════════
+     RESULTS
+══════════════════════════════════════════════ -->
 <div id="results" class="modal" hidden>
   <div class="panel modal-box results-box">
     <h2 id="resTitle"></h2>
@@ -298,6 +453,7 @@
 <script src="js/services.js"></script>
 <script src="js/post.js"></script>
 <script src="js/game.js"></script>
+<script src="js/menu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-auth.js"></script>
 <script src="js/auth-ui.js"></script>
@@ -319,6 +475,9 @@ function selectMap(id){
   const m=MAP_META[id]||MAP_META.city;
   document.getElementById('mapBtnEmoji').textContent=m.emoji;
   document.getElementById('mapBtnName').textContent=m.name;
+  // Also update garage label
+  const gbn=document.getElementById('garageBtnName');
+  if(gbn) gbn.textContent=m.name;
   closeMapPicker();
 }
 function refreshMapCards(){
@@ -328,8 +487,12 @@ function refreshMapCards(){
 document.addEventListener('DOMContentLoaded',()=>{
   const cur=(typeof Save!=='undefined'&&Save.d.map)||'city';
   const m=MAP_META[cur]||MAP_META.city;
-  document.getElementById('mapBtnEmoji').textContent=m.emoji;
-  document.getElementById('mapBtnName').textContent=m.name;
+  const mapBtnEmoji = document.getElementById('mapBtnEmoji');
+  const mapBtnName  = document.getElementById('mapBtnName');
+  const garageBtnName = document.getElementById('garageBtnName');
+  if(mapBtnEmoji) mapBtnEmoji.textContent=m.emoji;
+  if(mapBtnName)  mapBtnName.textContent=m.name;
+  if(garageBtnName) garageBtnName.textContent=m.name;
   refreshMapCards();
 });
 
@@ -341,15 +504,12 @@ function openSettings(){
 function closeSettings(){document.getElementById('settingsModal').style.display='none';}
 function refreshSettingsUI(){
   if(typeof Save==='undefined') return;
-  // Graphics
   document.querySelectorAll('#gfxToggle .toggle-btn').forEach(b=>{
     b.classList.toggle('active', b.dataset.val===(Save.d.gfx||'high'));
   });
-  // Sound
   document.querySelectorAll('#muteToggle .toggle-btn').forEach(b=>{
     b.classList.toggle('active', (b.dataset.val==='on')===!Save.d.muted);
   });
-  // Account
   const acc=document.getElementById('settingsAccount');
   if(typeof currentUser!=='undefined'&&currentUser){
     acc.innerHTML=`
