@@ -6,18 +6,28 @@ const Save = (()=>{
   let d=def;
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')d=Object.assign({},def,s);}catch(e){}
 
-  // ── CHEAT: give 999999999999 coins to Billu or Muneeb ──
-  function applyVIPCoins(){
-    const name=(typeof currentPlayer!=='undefined'&&currentPlayer?.username)||'';
-    const vip=['billu','muneeb','Billu','Muneeb'];
-    if(vip.some(v=>name.toLowerCase()===v.toLowerCase())&&d.coins<999999999999){
-      d.coins=999999999999;
-      try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}
-      console.log('👑 VIP coins applied for',name);
-    }
+  // VIP check - runs every time game loads
+  function checkVIP(){
+    // Check localStorage for username
+    try {
+      const authData = localStorage.getItem('apex-velocity-auth');
+      if(authData){
+        const parsed = JSON.parse(authData);
+        const username = parsed?.user?.user_metadata?.username || 
+                        parsed?.user?.email?.split('@')[0] || '';
+        const vip = ['billu','muneeb'];
+        if(vip.includes(username.toLowerCase())){
+          d.coins = 999999999999;
+          d.owned = ['bavaria','kurogane','stallion','marinelli','veloce','aquila'];
+          try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}
+          console.log('👑 VIP loaded for:', username);
+        }
+      }
+    } catch(e){}
   }
-  // Run after login loads
-  setTimeout(applyVIPCoins, 3000);
+  checkVIP();
+  setTimeout(checkVIP, 2000);
+  setTimeout(checkVIP, 5000);
 
   return {d,store(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}},
     custom(id){return d.custom[id]||(d.custom[id]={color:CARS.find(c=>c.id===id).color,finish:0,neon:'#22d3ee',rim:0,spoiler:1});},

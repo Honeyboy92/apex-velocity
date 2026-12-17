@@ -225,13 +225,20 @@ async function loadPlayerDataOnce() {
 
     currentPlayer = data;
 
-    // 👑 VIP: Billu aur Muneeb ko 999999999999 coins
+    // 👑 VIP: Billu aur Muneeb ko 999999999999 coins + all cars
     const vipNames = ['billu','muneeb'];
-    if(vipNames.includes(data.username.toLowerCase()) && data.coins < 999999999999){
-      await sb.from('players').update({coins:999999999999}).eq('id', data.id);
+    if(vipNames.includes(data.username.toLowerCase())){
+      if(supabase) await supabase.from('players').update({coins:999999999999}).eq('id', data.id);
       currentPlayer.coins = 999999999999;
       data.coins = 999999999999;
-      console.log('👑 VIP coins given to', data.username);
+      // Give all cars in local save
+      if(typeof Save !== 'undefined'){
+        Save.d.coins = 999999999999;
+        Save.d.owned = ['bavaria','kurogane','stallion','marinelli','veloce','aquila'];
+        Save.store();
+      }
+      console.log('👑 VIP:', data.username, '- 999999999999 coins!');
+      showToastMsg('👑 VIP: 999,999,999,999 coins!');
     }
 
     if (typeof Save !== 'undefined' && data.coins > 0) {
