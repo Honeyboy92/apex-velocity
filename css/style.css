@@ -10,10 +10,10 @@ html,body{height:100%;overflow:hidden;background:#05060c;color:#eef2ff;
   user-select:none;-webkit-user-select:none;touch-action:none}
 
 /* ── CANVAS ── */
-#gl,#fx{position:fixed;inset:0;width:100%;height:100dvh}
-#fx{pointer-events:none}
+#gl,#fx{position:fixed;inset:0;width:100%;height:100dvh;z-index:0}
+#fx{pointer-events:none;z-index:1}
 #slowmo{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;
-  box-shadow:inset 0 0 180px 40px #000c}
+  box-shadow:inset 0 0 180px 40px #000c;z-index:2}
 
 /* ── TOKENS ── */
 :root{
@@ -57,7 +57,20 @@ select:focus{border-color:var(--cyan)}
 /* ═══════════════════════════════════════════════════
    TOP BAR
 ═══════════════════════════════════════════════════ */
-#lobby{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden}
+#lobby{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;
+  overflow:hidden;
+  z-index:3; /* above canvas */
+  pointer-events:none; /* let canvas receive events when not on UI */
+}
+/* Re-enable pointer events on actual UI elements */
+#lobby .topbar,
+#lobby .garage-grid,
+#lobby .g-card,
+#lobby .g-center,
+#lobby #shop,
+#lobby footer{pointer-events:all}
 
 .topbar{
   display:flex;justify-content:space-between;align-items:center;
@@ -103,9 +116,25 @@ select:focus{border-color:var(--cyan)}
 .garage-grid{
   flex:1;display:grid;
   grid-template-columns:270px 1fr 260px;
+  grid-template-rows:1fr;
   gap:12px;padding:0 12px 12px;
-  min-height:0;overflow:hidden;
+  min-height:0;
+  align-items:start;
 }
+
+/* Cards sit at top, not stretched full height */
+.g-card{
+  align-self:start;
+}
+#shop{
+  align-self:start;
+  max-height:calc(100dvh - 90px);
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#ffffff12 transparent;
+}
+#shop::-webkit-scrollbar{width:3px}
+#shop::-webkit-scrollbar-thumb{background:#ffffff1a;border-radius:4px}
 
 /* ── CAR PANEL ── */
 #carPanel{display:flex;flex-direction:column;gap:8px}
