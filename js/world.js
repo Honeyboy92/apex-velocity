@@ -5,8 +5,16 @@ const WEATHER = {
   dusk:{label:'Overcast Dusk',sunDir:[.2,.9,.3],sunCol:[.36,.38,.42],sky:[.55,.59,.66],ground:[.22,.22,.24],fog:[.46,.50,.56],lamp:[.3,.3,.35],fogD:.0042,wet:.55,dim:.72,rain:.45}
 };
 const HALF=10, NS=1200;
-const TRACK = (()=>{
-  const cp=[[0,-260],[0,40],[0,230],[60,330],[190,350],[300,290],[330,170],[250,90],[240,-20],[330,-120],[350,-250],[270,-340],[120,-370],[40,-340]];
+const MAPS={
+  city:{label:'Neon City',ground:[.09,.095,.1],side:[.25,.26,.28],
+    cp:[[0,-260],[0,40],[0,230],[60,330],[190,350],[300,290],[330,170],[250,90],[240,-20],[330,-120],[350,-250],[270,-340],[120,-370],[40,-340]]},
+  desert:{label:'Desert Canyon',ground:[.52,.34,.18],side:[.45,.31,.19],
+    cp:[[0,-300],[0,0],[0,250],[90,400],[260,430],[420,330],[380,180],[470,40],[480,-160],[380,-300],[240,-270],[150,-390],[50,-390]]},
+  snow:{label:'Snow Forest',ground:[.74,.78,.84],side:[.62,.66,.72],
+    cp:[[0,-200],[0,50],[-20,200],[60,290],[180,260],[230,150],[340,130],[420,220],[520,170],[510,0],[400,-60],[390,-180],[300,-280],[160,-240],[70,-310]]}
+};
+let MAP, TRACK, PADS, RAMPS;
+function makeTrack(cp){
   const raw=[];
   for(let i=0;i<cp.length;i++){const p=k=>cp[(i+k+cp.length)%cp.length];
     const [a,b,c,d]=[p(-1),p(0),p(1),p(2)];
@@ -20,7 +28,13 @@ const TRACK = (()=>{
   for(let i=0;i<NS;i++){const a=pts[(i+NS-2)%NS],b=pts[(i+2)%NS],l=Math.hypot(b.x-a.x,b.z-a.z);pts[i].tx=(b.x-a.x)/l;pts[i].tz=(b.z-a.z)/l;pts[i].h=Math.atan2(pts[i].tx,pts[i].tz);}
   for(let i=0;i<NS;i++){let d=pts[(i+14)%NS].h-pts[i].h;d=Math.atan2(Math.sin(d),Math.cos(d));pts[i].curve=d;}
   return {pts,len,step:len/NS};
-})();
+}
+function setMap(id){
+  MAP=MAPS[id]||MAPS.city;TRACK=makeTrack(MAP.cp);
+  PADS=[.07,.30,.52,.71,.90].map((f,i)=>({d:f*TRACK.len,lat:[-4,4,0,-5,3][i]}));
+  RAMPS=[.135,.455,.80].map((f,i)=>({d:f*TRACK.len,lat:[0,3,-3][i]}));
+}
+setMap('city');
 const wrapI=i=>((Math.round(i)%NS)+NS)%NS;
 function trackAt(dist,lat=0){
   const f=((dist%TRACK.len)+TRACK.len)%TRACK.len/TRACK.step,i=Math.floor(f)%NS,a=TRACK.pts[i],b=TRACK.pts[(i+1)%NS],t=f-Math.floor(f);
@@ -33,8 +47,6 @@ function nearest(x,z,hint,range=30){
   const p=TRACK.pts[best];
   return {i:best,lat:-(x-p.x)*p.tz+(z-p.z)*p.tx,along:(x-p.x)*p.tx+(z-p.z)*p.tz};
 }
-const PADS=[.07,.30,.52,.71,.90].map((f,i)=>({d:f*TRACK.len,lat:[-4,4,0,-5,3][i]}));
-const RAMPS=[.135,.455,.80].map((f,i)=>({d:f*TRACK.len,lat:[0,3,-3][i]}));
 function makeCoins(){
   const out=[];
   for(let k=0;k<16;k++){const d=(k+.5)/16*TRACK.len,lat=[-6,-2,2,6][(k*3)%4];for(let j=0;j<3;j++)out.push({d:d+j*7,lat,y:1.1});}
@@ -42,6 +54,20 @@ function makeCoins(){
   return out.map(c=>{const p=trackAt(c.d,c.lat);return {x:p.x,y:c.y,z:p.z,gone:false};});
 }
 
+// rocks and mesas for the desert, pine trees for the snow map
+function scenery(m,P,rnd){
+  const clear=(x,z,r)=>TRACK.pts.every((p,i)=>i%4||(p.x-x)**2+(p.z-z)**2>r*r);
+  const cone=(x,z,r0,r1,y0,y1,col,n=7)=>{for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283,p=(t,r,y)=>[x+Math.cos(t)*r,y,z+Math.sin(t)*r];
+    m.quad(p(a,r0,y0),p(b,r0,y0),p(b,r1,y1),p(a,r1,y1),col,0);if(r1>0)m.tri([x,y1,z],p(a,r1,y1),p(b,r1,y1),col,0);}};
+  const snow=MAP===MAPS.snow;
+  for(let i=0;i<NS;i+=snow?5:11)for(const k of [-1,1]){
+    const off=HALF+7+rnd()*(snow?30:45),[x,,z]=P(i,k*off,0);
+    if(snow){if(!clear(x,z,HALF+6))continue;const h=4+rnd()*7;cone(x,z,.3,.25,0,h*.3,[.22,.15,.1],5);
+      for(let t=0;t<3;t++)cone(x,z,h*(.3-t*.06),0,h*(.22+t*.22),h*(.62+t*.22),t===2?[.85,.9,.95]:[.07,.22,.17]);}
+    else{const r=1+rnd()*(rnd()<.18?14:3.5);if(!clear(x,z,HALF+4+r))continue;const h=r*(.6+rnd()*1.3);
+      cone(x,z,r,r*.7,0,h*.55,[.55,.29,.15]);cone(x,z,r*.7,r*(.3+rnd()*.25),h*.55,h,[.68,.40,.2]);}
+  }
+}
 function buildWorld(gl){
   const road=new Mesh(),city=new Mesh(),pads=new Mesh(),deco=new Mesh();
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -53,11 +79,13 @@ function buildWorld(gl){
       strip(deco,i,j,k*.14,k*.3,.012,[.85,.6,.08],0);
       strip(deco,i,j,k*(HALF-.55),k*(HALF-.35),.012,[.75,.76,.78],0);
       if(i%8<4) strip(deco,i,j,k*4.9,k*5.08,.012,[.62,.63,.66],0);
-      strip(city,i,j,k*HALF,k*(HALF+3.6),.14,[.25,.26,.28],0);
+      strip(city,i,j,k*HALF,k*(HALF+3.6),.14,MAP.side,0);
       deco.quad(P(i,k*(HALF+.1),0),P(j,k*(HALF+.1),0),P(j,k*(HALF+.1),.55),P(i,k*(HALF+.1),.55),i%16<8?[.5,.52,.56]:[.3,.32,.36],0);
       deco.quad(P(i,k*(HALF+.1),.55),P(j,k*(HALF+.1),.55),P(j,k*(HALF+.1),.68),P(i,k*(HALF+.1),.68),k<0?[1,.15,.55]:[.1,.85,1],2);
     }
   }
+  const urban=MAP===MAPS.city;
+  if(urban){
   const clear=(x,z,r)=>TRACK.pts.every((p,i)=>i%4||(p.x-x)**2+(p.z-z)**2>r*r);
   const tones=[[.22,.21,.24],[.30,.27,.25],[.16,.19,.24],[.26,.25,.27],[.12,.12,.15]];
   const placed=[];
@@ -69,18 +97,19 @@ function buildWorld(gl){
     if(rnd()<.45){const nc=[[1,.2,.6],[.15,.9,1],[1,.7,.15],[.55,.4,1]][(rnd()*4)|0],[sx,,sz]=P(i,k*(off-w/2-.3),0);
       deco.box(sx,5+rnd()*5,sz,.25,1.2+rnd()*2,w*.55,nc,2,ry);}
   }
-  for(let i=6;i<NS;i+=22){const k=(i/22)%2<1?-1:1,h=TRACK.pts[i].h;
+  } else scenery(city,P,rnd);
+  if(urban) for(let i=6;i<NS;i+=22){const k=(i/22)%2<1?-1:1,h=TRACK.pts[i].h;
     const [x,,z]=P(i,k*(HALF+1.6),0),[ax,,az]=P(i,k*(HALF-.8),0);
     deco.box(x,3.8,z,.22,7.6,.22,[.2,.21,.24],5);deco.box((x+ax)/2,7.6,(z+az)/2,2.6,.14,.14,[.2,.21,.24],5,h);
     deco.box(ax,7.5,az,.8,.18,.5,[1,.86,.6],2,h);
   }
-  for(let i=17;i<NS;i+=31){const k=(i%2)?1:-1,[x,,z]=P(i,k*(HALF+5),0),h=5+rnd()*3;
+  if(urban) for(let i=17;i<NS;i+=31){const k=(i%2)?1:-1,[x,,z]=P(i,k*(HALF+5),0),h=5+rnd()*3;
     for(let s=0;s<5;s++)deco.box(x+s*.12,h*(s+.5)/5,z,.45-s*.04,h/5,.45-s*.04,[.24,.17,.11]);
     const top=[x+.55,h,z];
     for(let a=0;a<7;a++){const t=a/7*6.283,q=(d,y,o)=>[top[0]+Math.cos(t)*d-Math.sin(t)*o,y,top[2]+Math.sin(t)*d+Math.cos(t)*o];
       deco.tri(top,q(1.8,h+.5,.55),q(3.4,h-.9,0),[.09,.25,.12]);deco.tri(top,q(3.4,h-.9,0),q(1.8,h+.5,-.55),[.07,.2,.1]);}
   }
-  for(const f of [.2,.62]){const i=wrapI(f*NS),h=TRACK.pts[i].h,[x,,z]=P(i,0,0);
+  if(urban) for(const f of [.2,.62]){const i=wrapI(f*NS),h=TRACK.pts[i].h,[x,,z]=P(i,0,0);
     city.box(x,12.4,z,62,1.6,9,[.27,.28,.3],0,h);city.box(x,13.5,z,62,.6,9.4,[.2,.21,.23],0,h);
     for(const k of [-1,1]){const [px,,pz]=P(i,k*(HALF+2.6),0);city.box(px,5.8,pz,2,11.6,3,[.24,.25,.27],0,h);}
     deco.box(x,11.45,z,22,.25,9.2,[.15,.85,1],2,h);
@@ -100,7 +129,7 @@ function buildWorld(gl){
     for(let n=2;n<8;n+=3){const y=n/9*1.5+.05;pads.tri(P(i+n+2,r.lat,y+.34),P(i+n,r.lat-1.8,y),P(i+n,r.lat+1.8,y),[.1,.95,1],2);}
     pads.quad(P(j,r.lat-3,0),P(j,r.lat+3,0),P(j,r.lat+3,1.5),P(j,r.lat-3,1.5),[.08,.08,.1],0);
   }
-  const ground=new Mesh();ground.quad([-500,-.08,-700],[800,-.08,-700],[800,-.08,700],[-500,-.08,700],[.09,.095,.1],0);
+  const ground=new Mesh();ground.quad([-500,-.08,-700],[800,-.08,-700],[800,-.08,700],[-500,-.08,700],MAP.ground,0);
   const coin=new Mesh();
   for(let s=0;s<14;s++){const a=s/14*6.283,b=(s+1)/14*6.283,p=(t,r)=>[Math.cos(t)*r,Math.sin(t)*r,0];
     coin.quad(p(a,.45),p(a,.8),p(b,.8),p(b,.45),[1,.75,.12],2);}

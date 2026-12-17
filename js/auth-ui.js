@@ -125,7 +125,7 @@ async function handleSignUp() {
 
   const result = await signUp(email, password, username);
   if (result.success) {
-    showToastMsg('Done! Check email to verify 📧');
+    showToastMsg(result.needsConfirm ? 'Check your email to confirm, then sign in' : 'Account created');
     showSignInForm();
     document.getElementById('siEmail').value = email;
   }
@@ -154,3 +154,6 @@ window.playAsGuest    = playAsGuest;
 window.handleSignIn   = handleSignIn;
 window.handleSignUp   = handleSignUp;
 window.showGameUI     = showGameUI;
+
+// used by the multiplayer files
+function showToast(msg) { showToastMsg(msg); }

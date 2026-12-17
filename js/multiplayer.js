@@ -17,7 +17,7 @@ async function goOnline() {
   if (!currentUser || !currentPlayer) return;
 
   try {
-    await supabase
+    await sb
       .from('online_players')
       .upsert({
         player_id: currentPlayer.id,
@@ -40,7 +40,7 @@ async function goOnline() {
 async function updatePresence() {
   if (!currentUser || !currentPlayer) return;
 
-  await supabase
+  await sb
     .from('online_players')
     .update({
       last_seen: new Date().toISOString(),
@@ -53,7 +53,7 @@ async function updatePresence() {
 async function goOffline() {
   if (!currentPlayer) return;
 
-  await supabase
+  await sb
     .from('online_players')
     .delete()
     .eq('player_id', currentPlayer.id);
@@ -61,7 +61,7 @@ async function goOffline() {
 
 // Subscribe to online players real-time
 function subscribeToOnlinePlayers() {
-  onlineSubscription = supabase
+  onlineSubscription = sb
     .channel('online-players')
     .on('postgres_changes', {
       event: '*',
@@ -76,7 +76,7 @@ function subscribeToOnlinePlayers() {
 // Load online players list
 async function loadOnlinePlayers() {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await sb
       .from('online_players')
       .select('*')
       .order('username');
@@ -99,7 +99,7 @@ async function searchPlayers(searchTerm) {
   if (!searchTerm || searchTerm.length < 2) return [];
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await sb
       .rpc('search_players', { search_term: searchTerm });
 
     if (error) throw error;
@@ -115,7 +115,7 @@ async function sendFriendRequest(friendPlayerId) {
   if (!currentPlayer) return;
 
   try {
-    const { error } = await supabase
+    const { error } = await sb
       .from('friendships')
       .insert([{
         player_id: currentPlayer.id,
@@ -140,7 +140,7 @@ async function sendFriendRequest(friendPlayerId) {
 // Accept friend request
 async function acceptFriendRequest(friendshipId) {
   try {
-    const { error } = await supabase
+    const { error } = await sb
       .from('friendships')
       .update({ status: 'accepted' })
       .eq('id', friendshipId);
@@ -159,7 +159,7 @@ async function removeFriend(friendshipId) {
   if (!confirm('Remove this friend?')) return;
 
   try {
-    const { error } = await supabase
+    const { error } = await sb
       .from('friendships')
       .delete()
       .eq('id', friendshipId);
@@ -178,7 +178,7 @@ async function loadFriendsList() {
   if (!currentPlayer) return;
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await sb
       .rpc('get_friends_list', { p_player_id: currentPlayer.id });
 
     if (error) throw error;
@@ -203,7 +203,7 @@ async function createLobby(lobbyName, maxPlayers = 6, password = null) {
 
   try {
     // Create lobby
-    const { data: lobby, error: lobbyError } = await supabase
+    const { data: lobby, error: lobbyError } = await sb
       .from('multiplayer_lobbies')
       .insert([{
         host_id: currentPlayer.id,
@@ -218,7 +218,7 @@ async function createLobby(lobbyName, maxPlayers = 6, password = null) {
     if (lobbyError) throw lobbyError;
 
     // Join own lobby
-    const { error: joinError } = await supabase
+    const { error: joinError } = await sb
       .from('lobby_players')
       .insert([{
         lobby_id: lobby.id,
@@ -252,7 +252,7 @@ async function joinLobby(lobbyId, password = null) {
 
   try {
     // Check lobby exists and has space
-    const { data: lobby, error: lobbyError } = await supabase
+    const { data: lobby, error: lobbyError } = await sb
       .from('multiplayer_lobbies')
       .select('*, lobby_players(count)')
       .eq('id', lobbyId)
@@ -277,7 +277,7 @@ async function joinLobby(lobbyId, password = null) {
     }
 
     // Join lobby
-    const { error: joinError } = await supabase
+    const { error: joinError } = await sb
       .from('lobby_players')
       .insert([{
         lobby_id: lobbyId,
@@ -308,7 +308,7 @@ async function leaveLobby() {
 
   try {
     // Remove from lobby players
-    await supabase
+    await sb
       .from('lobby_players')
       .delete()
       .eq('lobby_id', currentLobby.id)
@@ -316,7 +316,7 @@ async function leaveLobby() {
 
     // If host, delete lobby
     if (currentLobby.host_id === currentPlayer.id) {
-      await supabase
+      await sb
         .from('multiplayer_lobbies')
         .delete()
         .eq('id', currentLobby.id);
@@ -337,7 +337,7 @@ async function leaveLobby() {
 
 // Subscribe to lobby changes (real-time)
 function subscribeToLobby(lobbyId) {
-  lobbySubscription = supabase
+  lobbySubscription = sb
     .channel(`lobby-${lobbyId}`)
     .on('postgres_changes', {
       event: '*',
@@ -365,7 +365,7 @@ async function setReady(ready) {
   if (!currentLobby || !currentPlayer) return;
 
   try {
-    await supabase
+    await sb
       .from('lobby_players')
       .update({ ready: ready })
       .eq('lobby_id', currentLobby.id)
@@ -382,7 +382,7 @@ async function sendChatMessage(message) {
   if (!currentLobby || !currentPlayer || !message.trim()) return;
 
   try {
-    await supabase
+    await sb
       .from('chat_messages')
       .insert([{
         lobby_id: currentLobby.id,
@@ -398,7 +398,7 @@ async function sendChatMessage(message) {
 // Load available lobbies
 async function loadLobbies() {
   try {
-    const { data, error } = await supabase
+    const { data, error } = await sb
       .from('multiplayer_lobbies')
       .select('*, lobby_players(count)')
       .eq('status', 'waiting')
@@ -422,19 +422,19 @@ async function startMultiplayerRace() {
 
   try {
     // Check all players ready
-    const { data: players } = await supabase
+    const { data: players } = await sb
       .from('lobby_players')
       .select('ready')
       .eq('lobby_id', currentLobby.id);
 
     const allReady = players.every(p => p.ready);
-    if (!players.allReady) {
+    if (!allReady) {
       showToast('Not all players ready', 'error');
       return;
     }
 
     // Update lobby status
-    await supabase
+    await sb
       .from('multiplayer_lobbies')
       .update({
         status: 'racing',

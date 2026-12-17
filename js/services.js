@@ -2,7 +2,7 @@
 // Save data (this browser only), sound synthesis and the ad hooks.
 const Save = (()=>{
   const KEY='apexVelocity.v1';
-  const def={coins:2000,owned:['bavaria'],sel:'bavaria',custom:{},upg:{},weather:'sunset',records:{},muted:false};
+  const def={coins:2000,owned:['bavaria'],sel:'bavaria',custom:{},upg:{},weather:'sunset',map:'city',records:{},muted:false};
   let d=def;
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')d=Object.assign({},def,s);}catch(e){}
   return {d,store(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}},
@@ -55,7 +55,9 @@ const Ads = (()=>{
       else if(dev()) onReady(()=>{if(confirm('TEST MODE: pretend a rewarded ad was watched to the end?'))onReward();});
     },
     between(name,done){
-      if(!live()){done();return;}
-      window.adBreak({type:'next',name,beforeAd:()=>hooks.before(),afterAd:()=>hooks.after(),adBreakDone:()=>done()});
+      if(!live()||!(window.adsbygoogle&&window.adsbygoogle.loaded)){done();return;}
+      let finished=false,playing=false;const end=()=>{if(!finished){finished=true;done();}};
+      setTimeout(()=>{if(!playing)end();},2500);
+      window.adBreak({type:'next',name,beforeAd:()=>{playing=true;hooks.before();},afterAd:()=>hooks.after(),adBreakDone:end});
     }};
 })();

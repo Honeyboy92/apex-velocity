@@ -256,7 +256,7 @@ async function updateLobbyPlayers() {
   if (!list) return;
 
   try {
-    const { data: players } = await supabase
+    const { data: players } = await sb
       .from('lobby_players')
       .select('*')
       .eq('lobby_id', currentLobby.id)

@@ -2,7 +2,14 @@
 const $=id=>document.getElementById(id);
 let R;
 try{R=new Renderer($('gl'));}catch(e){document.body.innerHTML='<p style="padding:24px;font:16px system-ui;color:#fff">This game needs WebGL2. '+e.message+'</p>';throw e;}
-const gl=R.gl, world=buildWorld(gl), room=buildShowroom(gl), cockpit=buildCockpit(gl);
+setMap(Save.d.map);
+let world;
+const gl=R.gl, room=buildShowroom(gl), cockpit=buildCockpit(gl);
+const post=new Post(R);
+if(Save.d.gfx===undefined)Save.d.gfx=matchMedia('(pointer:coarse)').matches?'low':'high';
+const high=()=>Save.d.gfx==='high';
+world=buildWorld(gl);
+function changeMap(id){for(const k in world){gl.deleteBuffer(world[k].buf);gl.deleteVertexArray(world[k].vao);}Save.d.map=MAPS[id]?id:'city';Save.store();setMap(Save.d.map);world=buildWorld(gl);}
 const LAPS=3, CAMS=['Chase','Cinematic','Cockpit','Hood'];
 const PRIZES=[3000,2000,1400,1000,700,500];
 let state='lobby', viewIdx=Math.max(0,CARS.findIndex(c=>c.id===Save.d.sel)), lobbyCar=null, race=null, camMode=0, clock=0, swapT=1, testDrive=null;
@@ -29,7 +36,7 @@ function renderLobby(){
   $('upgrades').innerHTML=Object.entries({engine:'Engine',nitro:'Nitro Tank',grip:'Tire Grip',aero:'Aero-Thrusters'}).map(([k,n])=>{
     const l=u[k],cost=1500*(l+1);
     return `<button data-up="${k}" ${!own||l>=5||Save.d.coins<cost?'disabled':''}><span>${n} <em>${'●'.repeat(l)}${'○'.repeat(5-l)}</em></span><b>${l>=5?'MAX':fmt(cost)}</b></button>`;}).join('');
-  $('weather').value=Save.d.weather;$('muteBtn').textContent=Save.d.muted?'Sound off':'Sound on';
+  $('weather').value=Save.d.weather;$('mapSel').value=Save.d.map;$('muteBtn').textContent=Save.d.muted?'Sound off':'Sound on';$('gfxBtn').textContent='Graphics: '+(high()?'High':'Low');
   offerLobbyAds();
 }
 let offered='';
@@ -55,6 +62,8 @@ $('finishBtn').onclick=()=>customize('finish',(Save.custom(car().id).finish+1)%3
 $('rimBtn').onclick=()=>customize('rim',(Save.custom(car().id).rim+1)%3);
 $('spoilerBtn').onclick=()=>customize('spoiler',(Save.custom(car().id).spoiler+1)%3);
 $('weather').onchange=e=>{Save.d.weather=e.target.value;Save.store();};
+$('mapSel').onchange=e=>changeMap(e.target.value);
+$('gfxBtn').onclick=()=>{Save.d.gfx=high()?'low':'high';Save.store();renderLobby();};
 $('muteBtn').onclick=()=>{Sound.init();Sound.mute(!Save.d.muted);renderLobby();};
 $('raceBtn').onclick=()=>startRace('race');$('trialBtn').onclick=()=>startRace('trial');
 
@@ -268,7 +277,7 @@ function step(dt){
 function finish(){
   const r=race;r.finished=true;r.flight=false;
   let prize=0,title,sub;
-  const time=r.t,key='trial-'+r.spec.id;
+  const time=r.t,key='trial-'+(Save.d.map==='city'?'':Save.d.map+'-')+r.spec.id;
 
   // Build final standings with names
   const allRacers = [
@@ -338,7 +347,7 @@ function drawLobby(dt){
   const asp=R.canvas.width/R.canvas.height,a=clock*.22+.6,rad=(asp<1?6.2/Math.max(asp,.55):7.4)+(1-e)*2.5;
   const eye=[Math.sin(a)*rad,2.3+(1-e)*1.2,Math.cos(a)*rad];
   const vp=M.mul(M.persp(.74,asp,.1,200),M.look(eye,[0,asp<1?-.2:.3,0]));
-  gl.viewport(0,0,R.canvas.width,R.canvas.height);gl.clearColor(.025,.028,.05,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  post.begin(high());gl.viewport(0,0,R.canvas.width,R.canvas.height);gl.clearColor(.025,.028,.05,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   R.begin(vp,eye,env);
   const cu=Save.custom(car().id),stc={pos:[0,0,(1-e)*-6],h:0,paint:hex(cu.color),finish:cu.finish,spin:(1-e)*14};
   drawCar(R,lobbyCar,{...stc,mirror:true});
@@ -347,6 +356,7 @@ function drawLobby(dt){
   R.blend(true,true);R.draw(lobbyCar.glow,M.trs(stc.pos));R.blend(false);
   drawCar(R,lobbyCar,stc);
   R.blend(true,true);gl.depthMask(false);R.draw(room.beams);gl.depthMask(true);R.blend(false);
+  post.end(.15);
 }
 function camera(dt){
   const r=race,p=r.player,fx=Math.sin(p.h),fz=Math.cos(p.h),spd=clamp(Math.abs(p.vf)/100,0,1);
@@ -401,7 +411,9 @@ function drawRain(env,eye){
 function drawRace(dt){
   const r=race,env=WEATHER[Save.d.weather],p=r.player,W=R.canvas.width,H=R.canvas.height;
   const c=camera(dt),proj=M.persp(c.fov,W/H,.08,900),vp=M.mul(proj,M.look(c.eye,c.tgt));
+  post.begin(high());
   gl.viewport(0,0,W,H);gl.clearColor(env.fog[0],env.fog[1],env.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  post.drawSky(c.eye,c.tgt,c.fov,W/H,env,clock);
   const cockpitView=camMode===2;
   drawScene(vp,c.eye,env,{hideSelf:cockpitView||camMode===3});
   drawRain(env,c.eye);
@@ -424,6 +436,7 @@ function drawRace(dt){
     const e=$('cluster');e.hidden=false;e.style.left=((cl[0]/cl[2])*.5+.5)*innerWidth+'px';e.style.top=(.5-(cl[1]/cl[2])*.5)*innerHeight+'px';
     e.innerHTML=`<b>${Math.round(Math.abs(p.vf)*3.6)}</b><small>KM/H · G${r.gear||1}</small><i style="width:${(r.rpm||900)/86}%"></i>`;
   }else $('cluster').hidden=true;
+  post.end();
 }
 
 /* ---------------- HUD ---------------- */
@@ -471,6 +484,7 @@ function loop(now){
   }
   requestAnimationFrame(loop);
 }
+$('mapSel').innerHTML=Object.entries(MAPS).map(([k,m])=>`<option value="${k}">${m.label}</option>`).join('');
 $('weather').innerHTML=Object.entries(WEATHER).map(([k,w])=>`<option value="${k}">${w.label}</option>`).join('');
 refreshLobbyCar();renderLobby();requestAnimationFrame(loop);
 window.Apex={get race(){return race;},tryFlight,setCam(n){camMode=n;if(race)race.cam=null;}};

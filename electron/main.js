@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, shell, ipcMain } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, session } = require('electron');
 const path = require('path');
 
 // Keep window reference
@@ -105,6 +105,9 @@ function createWindow() {
 
 // App ready
 app.whenReady().then(() => {
+  // AdSense is for websites only, so the desktop app never loads it
+  session.defaultSession.webRequest.onBeforeRequest(
+    { urls: ['*://*.googlesyndication.com/*', '*://*.doubleclick.net/*'] }, (d, done) => done({ cancel: true }));
   createWindow();
 
   app.on('activate', () => {
