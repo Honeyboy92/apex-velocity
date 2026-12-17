@@ -11,11 +11,7 @@
 <meta name="description" content="Race, drift, boost and glide in Apex Velocity, a free 3D racing game that runs in your browser.">
 <link rel="stylesheet" href="css/style.css">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963335720001081" crossorigin="anonymous"></script>
-<script>
-  window.adsbygoogle = window.adsbygoogle || [];
-  var adBreak = function(o){adsbygoogle.push(o);};
-  var adConfig = adBreak;
-</script>
+<script>window.adsbygoogle=window.adsbygoogle||[];var adBreak=function(o){adsbygoogle.push(o);};var adConfig=adBreak;</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
@@ -23,154 +19,211 @@
 <canvas id="gl"></canvas><canvas id="fx"></canvas><div id="slowmo"></div>
 <div id="toast" role="status"></div>
 
-<!-- MAP PICKER MODAL -->
-<div id="mapPicker" class="modal" style="display:none">
-  <div class="map-picker-panel">
-    <div class="map-picker-header">
+<!-- ══════════════════════════════════════════════
+     MAP PICKER MODAL
+══════════════════════════════════════════════ -->
+<div id="mapPicker" class="modal" style="display:none" onclick="if(event.target===this)closeMapPicker()">
+  <div class="picker-panel">
+    <div class="picker-head">
       <h2>🗺️ Select Track</h2>
-      <button onclick="closeMapPicker()" class="close-btn">✕</button>
+      <button class="icon-btn" onclick="closeMapPicker()">✕</button>
     </div>
     <div class="map-grid">
       <div class="map-card" data-map="city" onclick="selectMap('city')">
-        <div class="map-thumb map-city">
-          <div class="map-thumb-track"></div>
-          <div class="map-thumb-buildings"></div>
-          <span class="map-label-icon">🌆</span>
+        <div class="map-thumb city-thumb">
+          <div class="thumb-glow"></div>
+          <div class="thumb-road"></div>
+          <span class="thumb-emoji">🌆</span>
         </div>
-        <div class="map-info">
+        <div class="map-card-info">
           <h3>Neon City</h3>
-          <p>Urban circuit · Night lights</p>
-          <div class="map-tags"><span>Fast</span><span>Technical</span></div>
+          <p>Urban night circuit</p>
+          <div class="map-badges"><span class="badge cyan">Technical</span><span class="badge blue">Night</span></div>
         </div>
-        <div class="map-selected-tick">✓</div>
+        <div class="map-check">✓</div>
       </div>
+
       <div class="map-card" data-map="desert" onclick="selectMap('desert')">
-        <div class="map-thumb map-desert">
-          <div class="map-thumb-track"></div>
-          <span class="map-label-icon">🏜️</span>
+        <div class="map-thumb desert-thumb">
+          <div class="thumb-glow"></div>
+          <div class="thumb-road"></div>
+          <span class="thumb-emoji">🏜️</span>
         </div>
-        <div class="map-info">
+        <div class="map-card-info">
           <h3>Desert Canyon</h3>
-          <p>Open roads · High speed</p>
-          <div class="map-tags"><span>Fastest</span><span>Wide</span></div>
+          <p>High speed open roads</p>
+          <div class="map-badges"><span class="badge orange">Fast</span><span class="badge yellow">Wide</span></div>
         </div>
-        <div class="map-selected-tick">✓</div>
+        <div class="map-check">✓</div>
       </div>
+
       <div class="map-card" data-map="snow" onclick="selectMap('snow')">
-        <div class="map-thumb map-snow">
-          <div class="map-thumb-track"></div>
-          <span class="map-label-icon">❄️</span>
+        <div class="map-thumb snow-thumb">
+          <div class="thumb-glow"></div>
+          <div class="thumb-road"></div>
+          <span class="thumb-emoji">❄️</span>
         </div>
-        <div class="map-info">
+        <div class="map-card-info">
           <h3>Snow Forest</h3>
-          <p>Slippery bends · Scenic</p>
-          <div class="map-tags"><span>Tricky</span><span>Scenic</span></div>
+          <p>Slippery scenic bends</p>
+          <div class="map-badges"><span class="badge purple">Tricky</span><span class="badge teal">Scenic</span></div>
         </div>
-        <div class="map-selected-tick">✓</div>
+        <div class="map-check">✓</div>
       </div>
     </div>
-    <!-- Weather inside map picker -->
-    <div class="weather-row">
-      <span>⛅ Weather:</span>
+    <div class="picker-weather">
+      <span>⛅ Weather</span>
       <select id="weather" aria-label="Weather"></select>
     </div>
   </div>
 </div>
 
+<!-- ══════════════════════════════════════════════
+     SETTINGS MODAL
+══════════════════════════════════════════════ -->
+<div id="settingsModal" class="modal" style="display:none" onclick="if(event.target===this)closeSettings()">
+  <div class="settings-panel">
+    <div class="picker-head">
+      <h2>⚙️ Settings</h2>
+      <button class="icon-btn" onclick="closeSettings()">✕</button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Graphics Quality</div>
+      <div class="settings-row">
+        <span>🖥️ Quality</span>
+        <div class="toggle-group" id="gfxToggle">
+          <button class="toggle-btn" data-val="low" onclick="setGfx('low')">Low</button>
+          <button class="toggle-btn" data-val="high" onclick="setGfx('high')">High</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Audio</div>
+      <div class="settings-row">
+        <span>🔊 Sound</span>
+        <div class="toggle-group" id="muteToggle">
+          <button class="toggle-btn" data-val="on" onclick="setSoundOn()">On</button>
+          <button class="toggle-btn" data-val="off" onclick="setSoundOff()">Off</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Account</div>
+      <div id="settingsAccount">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Links</div>
+      <div class="settings-links">
+        <a href="how-to-play.html">📖 How to Play</a>
+        <a href="about.html">ℹ️ About</a>
+        <a href="privacy.html">🔒 Privacy Policy</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MAIN LOBBY
+══════════════════════════════════════════════ -->
 <main id="lobby">
 
   <!-- TOP BAR -->
-  <header class="top-bar">
-    <div class="top-bar-left">
-      <div class="game-logo">APEX <span>VELOCITY</span></div>
-    </div>
-    <div class="top-bar-right">
-      <div class="coin-display">◎ <b id="coins">0</b></div>
-      <div id="userDisplay" class="user-chip" style="display:none"></div>
-      <button id="loginBtn" class="btn-signin" onclick="showAuthUI()">🔐 Sign In</button>
-      <button id="logoutBtn" class="btn-logout" onclick="signOut()" style="display:none">🚪</button>
+  <header class="topbar">
+    <div class="topbar-logo">APEX <span>VELOCITY</span></div>
+    <div class="topbar-right">
+      <div class="coin-pill">◎ <b id="coins">0</b></div>
+      <div id="userDisplay" class="user-pill" style="display:none"></div>
+      <button id="loginBtn" class="btn-green" onclick="showAuthUI()">🔐 Sign In</button>
+      <button class="btn-gear" onclick="openSettings()" aria-label="Settings">⚙️</button>
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
-  <div class="garage-layout">
+  <!-- GARAGE GRID -->
+  <div class="garage-grid">
 
-    <!-- LEFT: CAR PANEL -->
-    <section id="carPanel" class="garage-card">
-      <div class="car-nav">
-        <button id="prev" class="nav-arrow" aria-label="Previous car">‹</button>
-        <div class="car-info">
+    <!-- ── LEFT: CAR SELECTOR ── -->
+    <section id="carPanel" class="g-card">
+      <div class="car-switcher">
+        <button id="prev" class="arrow-btn" aria-label="Previous">‹</button>
+        <div class="car-title">
           <h2 id="carName"></h2>
           <p id="carTag"></p>
         </div>
-        <button id="next" class="nav-arrow" aria-label="Next car">›</button>
+        <button id="next" class="arrow-btn" aria-label="Next">›</button>
       </div>
-      <div id="stats" class="stats-grid"></div>
-      <button id="buyBtn" class="primary full-width"></button>
-      <p id="tdNote" class="note">Test drive unlocked for one race</p>
-      <button id="adDrive" class="ad full-width" hidden>▶ Watch ad: 1-race test drive</button>
+      <div id="stats"></div>
+      <div class="car-actions">
+        <button id="buyBtn" class="primary w100"></button>
+        <p id="tdNote" class="note-text">Test drive unlocked for 1 race</p>
+        <button id="adDrive" class="btn-ad w100" hidden>▶ Ad: 1-race test drive</button>
+      </div>
     </section>
 
-    <!-- CENTER: QUICK ACTIONS -->
-    <section class="garage-center">
-      <!-- Map selector button -->
-      <button class="map-select-btn" onclick="showMapPicker()" id="mapBtn">
-        <span class="map-btn-icon" id="mapBtnIcon">🌆</span>
-        <div class="map-btn-text">
+    <!-- ── CENTER: ACTIONS ── -->
+    <section class="g-center">
+
+      <!-- Map button -->
+      <button class="map-btn" onclick="showMapPicker()">
+        <span id="mapBtnEmoji" class="map-btn-emoji">🌆</span>
+        <div class="map-btn-info">
           <span class="map-btn-label">Track</span>
-          <span class="map-btn-name" id="mapBtnName">Neon City</span>
+          <span id="mapBtnName" class="map-btn-name">Neon City</span>
         </div>
-        <span class="map-btn-arrow">▼</span>
+        <span class="map-btn-chevron">›</span>
       </button>
 
-      <!-- Race buttons -->
-      <div class="race-actions">
-        <button id="raceBtn" class="btn-race primary">
-          <span class="race-icon">🏁</span>
-          <span>RACE</span>
+      <!-- RACE BUTTONS -->
+      <div class="race-btns">
+        <button id="raceBtn" class="btn-race">
+          <span class="race-btn-icon">🏁</span>
+          <span class="race-btn-label">RACE</span>
+          <span class="race-btn-sub">3 Laps · 6 Rivals</span>
         </button>
         <button id="trialBtn" class="btn-trial">
-          <span class="race-icon">⏱️</span>
-          <span>Time Trial</span>
+          <span class="race-btn-icon">⏱️</span>
+          <span class="race-btn-label">Time Trial</span>
+          <span class="race-btn-sub">Beat your best</span>
         </button>
       </div>
 
-      <!-- Multiplayer -->
-      <button id="multiplayerBtn" class="btn-multiplayer" onclick="showMultiplayerMenu()" style="display:none">
-        🎮 Multiplayer
+      <!-- MULTIPLAYER -->
+      <button id="multiplayerBtn" class="btn-mp" onclick="showMultiplayerMenu()" style="display:none">
+        <span>🎮</span> Multiplayer
       </button>
 
-      <!-- Ad coins -->
-      <button id="adCoins" class="ad full-width" hidden>▶ Watch ad: +1,000 coins</button>
+      <!-- AD COINS -->
+      <button id="adCoins" class="btn-ad w100" hidden>▶ Watch ad: +1,000 coins</button>
 
-      <!-- Bottom nav -->
-      <div class="garage-nav">
-        <button id="muteBtn" class="btn-icon"></button>
-        <button id="gfxBtn" class="btn-icon"></button>
-        <nav>
-          <a href="how-to-play.html">How to play</a>
-          <a href="about.html">About</a>
-          <a href="privacy.html">Privacy</a>
-        </nav>
-      </div>
     </section>
 
-    <!-- RIGHT: CUSTOMIZE & UPGRADES -->
-    <section id="shop" class="garage-card">
+    <!-- ── RIGHT: CUSTOMIZE & UPGRADES ── -->
+    <section id="shop" class="g-card">
       <details open>
-        <summary>🎨 Customize</summary>
-        <div class="color-row">
-          <label class="color-label">Paint <input type="color" id="paint"></label>
-          <label class="color-label">Neon <input type="color" id="neon"></label>
+        <summary><span>🎨</span> Customize</summary>
+        <div class="color-pickers">
+          <label class="color-pick">
+            <span>Paint</span>
+            <input type="color" id="paint">
+          </label>
+          <label class="color-pick">
+            <span>Neon</span>
+            <input type="color" id="neon">
+          </label>
         </div>
-        <div class="style-row">
+        <div class="style-btns">
           <button id="finishBtn" class="style-btn"></button>
           <button id="rimBtn" class="style-btn"></button>
           <button id="spoilerBtn" class="style-btn"></button>
         </div>
       </details>
       <details open>
-        <summary>⚡ Upgrades</summary>
+        <summary><span>⚡</span> Upgrades</summary>
         <div id="upgrades"></div>
       </details>
     </section>
@@ -178,13 +231,22 @@
   </div>
 </main>
 
-<!-- HUD -->
+<!-- ══════════════════════════════════════════════
+     HUD
+══════════════════════════════════════════════ -->
 <div id="hud" hidden>
-  <div class="tl panel"><b id="pos"></b><span id="lap"></span><span class="coin">◎ <b id="hcoins"></b></span></div>
-  <div class="tr"><button id="camBtn" aria-label="Change camera">CAM</button><button id="pauseBtn" aria-label="Pause">❚❚</button></div>
+  <div class="hud-tl panel">
+    <b id="pos"></b>
+    <span id="lap"></span>
+    <span class="coin-text">◎ <b id="hcoins"></b></span>
+  </div>
+  <div class="hud-tr">
+    <button id="camBtn" aria-label="Change camera">CAM</button>
+    <button id="pauseBtn" aria-label="Pause">❚❚</button>
+  </div>
   <canvas id="map" width="180" height="180"></canvas>
   <div class="gauges panel">
-    <div class="speed"><b id="speed">0</b> KM/H</div>
+    <div class="speed-display"><b id="speed">0</b> KM/H</div>
     <label>RPM<i><b id="rpm"></b></i></label>
     <label>NITRO<i><b id="nitroBar"></b></i></label>
     <label>FLIGHT<i><b id="flyBar"></b></i></label>
@@ -192,41 +254,44 @@
 </div>
 <div id="cluster" hidden></div>
 
-<!-- TOUCH CONTROLS -->
+<!-- TOUCH -->
 <div id="touch" hidden>
   <div class="steer">
-    <button data-k="left" aria-label="Turn left">◀</button>
-    <button data-k="right" aria-label="Turn right">▶</button>
+    <button data-k="left" aria-label="Left">◀</button>
+    <button data-k="right" aria-label="Right">▶</button>
   </div>
   <div class="pedals">
     <button data-k="brake" aria-label="Brake">BRAKE</button>
     <button data-k="nitro" aria-label="Nitro">N₂O</button>
-    <button data-k="fly" aria-label="Flight">FLY</button>
+    <button data-k="fly" aria-label="Fly">FLY</button>
   </div>
 </div>
 
-<!-- PAUSE MODAL -->
+<!-- PAUSE -->
 <div id="pause" class="modal" hidden>
-  <div class="panel modal-panel">
+  <div class="panel modal-box">
     <h2>⏸ Paused</h2>
-    <button id="resume" class="primary full-width">▶ Resume</button>
-    <button id="adNitro" class="ad full-width" hidden>▶ Watch ad: refill Nitro</button>
-    <button id="restart" class="full-width">↺ Restart</button>
-    <button id="quit" class="full-width">🏠 Back to Garage</button>
+    <button id="resume"  class="primary w100">▶ Resume</button>
+    <button id="adNitro" class="btn-ad w100" hidden>▶ Ad: Refill Nitro</button>
+    <button id="restart" class="w100">↺ Restart</button>
+    <button id="quit"    class="w100 btn-danger">🏠 Back to Garage</button>
   </div>
 </div>
 
-<!-- RESULTS MODAL -->
+<!-- RESULTS -->
 <div id="results" class="modal" hidden>
-  <div class="panel modal-panel results-panel">
+  <div class="panel modal-box results-box">
     <h2 id="resTitle"></h2>
-    <p id="resSub"></p>
-    <p id="resCoins" class="coin"></p>
-    <button id="adDouble" class="ad full-width" hidden>▶ Watch ad: double coins</button>
-    <button id="resLobby" class="primary full-width">🏠 Back to Garage</button>
+    <p  id="resSub" class="res-sub"></p>
+    <p  id="resCoins" class="coin-text big"></p>
+    <button id="adDouble" class="btn-ad w100" hidden>▶ Ad: Double Coins</button>
+    <button id="resLobby" class="primary w100">🏠 Back to Garage</button>
   </div>
 </div>
 
+<!-- ══════════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════════ -->
 <script src="js/gl.js"></script>
 <script src="js/cars.js"></script>
 <script src="js/world.js"></script>
@@ -238,49 +303,82 @@
 <script src="js/auth-ui.js"></script>
 <script src="js/multiplayer.js"></script>
 <script src="js/multiplayer-ui.js"></script>
+
 <script>
-// Map picker logic
-function showMapPicker() {
-  document.getElementById('mapPicker').style.display = 'grid';
-  updateMapCards();
-}
-function closeMapPicker() {
-  document.getElementById('mapPicker').style.display = 'none';
-}
-function selectMap(mapId) {
-  if(typeof Save !== 'undefined') {
-    Save.d.map = mapId;
-    Save.store();
-  }
-  updateMapCards();
-  updateMapBtn(mapId);
+/* ── MAP PICKER ── */
+const MAP_META = {
+  city:   { emoji:'🌆', name:'Neon City' },
+  desert: { emoji:'🏜️', name:'Desert Canyon' },
+  snow:   { emoji:'❄️', name:'Snow Forest' }
+};
+function showMapPicker(){document.getElementById('mapPicker').style.display='grid';refreshMapCards();}
+function closeMapPicker(){document.getElementById('mapPicker').style.display='none';}
+function selectMap(id){
+  if(typeof changeMap==='function') changeMap(id);
+  refreshMapCards();
+  const m=MAP_META[id]||MAP_META.city;
+  document.getElementById('mapBtnEmoji').textContent=m.emoji;
+  document.getElementById('mapBtnName').textContent=m.name;
   closeMapPicker();
 }
-function updateMapCards() {
-  const current = (typeof Save !== 'undefined' && Save.d.map) || 'city';
-  document.querySelectorAll('.map-card').forEach(card => {
-    card.classList.toggle('selected', card.dataset.map === current);
+function refreshMapCards(){
+  const cur=(typeof Save!=='undefined'&&Save.d.map)||'city';
+  document.querySelectorAll('.map-card').forEach(c=>c.classList.toggle('active',c.dataset.map===cur));
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const cur=(typeof Save!=='undefined'&&Save.d.map)||'city';
+  const m=MAP_META[cur]||MAP_META.city;
+  document.getElementById('mapBtnEmoji').textContent=m.emoji;
+  document.getElementById('mapBtnName').textContent=m.name;
+  refreshMapCards();
+});
+
+/* ── SETTINGS ── */
+function openSettings(){
+  document.getElementById('settingsModal').style.display='grid';
+  refreshSettingsUI();
+}
+function closeSettings(){document.getElementById('settingsModal').style.display='none';}
+function refreshSettingsUI(){
+  if(typeof Save==='undefined') return;
+  // Graphics
+  document.querySelectorAll('#gfxToggle .toggle-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.val===(Save.d.gfx||'high'));
   });
+  // Sound
+  document.querySelectorAll('#muteToggle .toggle-btn').forEach(b=>{
+    b.classList.toggle('active', (b.dataset.val==='on')===!Save.d.muted);
+  });
+  // Account
+  const acc=document.getElementById('settingsAccount');
+  if(typeof currentUser!=='undefined'&&currentUser){
+    acc.innerHTML=`
+      <div class="settings-user">
+        <div class="settings-user-info">
+          <span class="settings-user-name">👤 ${currentPlayer?.username||'Player'}</span>
+          <span class="settings-user-email">${currentUser.email}</span>
+        </div>
+        <button class="btn-red-sm" onclick="signOut();closeSettings()">🚪 Logout</button>
+      </div>`;
+  } else {
+    acc.innerHTML=`<button class="primary w100" onclick="showAuthUI();closeSettings()">🔐 Sign In / Sign Up</button>`;
+  }
 }
-function updateMapBtn(mapId) {
-  const icons = { city:'🌆', desert:'🏜️', snow:'❄️' };
-  const names = { city:'Neon City', desert:'Desert Canyon', snow:'Snow Forest' };
-  const icon = document.getElementById('mapBtnIcon');
-  const name = document.getElementById('mapBtnName');
-  if(icon) icon.textContent = icons[mapId] || '🌆';
-  if(name) name.textContent = names[mapId] || 'Neon City';
+function setGfx(val){
+  if(typeof Save==='undefined') return;
+  Save.d.gfx=val; Save.store();
+  if(typeof renderLobby==='function') renderLobby();
+  refreshSettingsUI();
 }
-// Close on backdrop click
-document.getElementById('mapPicker').addEventListener('click', function(e) {
-  if(e.target === this) closeMapPicker();
-});
-// Init map button
-document.addEventListener('DOMContentLoaded', () => {
-  const saved = (typeof Save !== 'undefined' && Save.d.map) || 'city';
-  updateMapBtn(saved);
-  updateMapCards();
-});
+function setSoundOn(){
+  if(typeof Sound!=='undefined'){Sound.init();Sound.mute(false);}
+  refreshSettingsUI();
+}
+function setSoundOff(){
+  if(typeof Sound!=='undefined'){Sound.init();Sound.mute(true);}
+  refreshSettingsUI();
+}
 </script>
-<script>if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>

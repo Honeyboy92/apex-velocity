@@ -36,7 +36,7 @@ function renderLobby(){
   $('upgrades').innerHTML=Object.entries({engine:'Engine',nitro:'Nitro Tank',grip:'Tire Grip',aero:'Aero-Thrusters'}).map(([k,n])=>{
     const l=u[k],cost=1500*(l+1);
     return `<button data-up="${k}" ${!own||l>=5||Save.d.coins<cost?'disabled':''}><span>${n} <em>${'●'.repeat(l)}${'○'.repeat(5-l)}</em></span><b>${l>=5?'MAX':fmt(cost)}</b></button>`;}).join('');
-  $('weather').value=Save.d.weather;$('mapSel').value=Save.d.map;$('muteBtn').textContent=Save.d.muted?'Sound off':'Sound on';$('gfxBtn').textContent='Graphics: '+(high()?'High':'Low');
+  $('weather').value=Save.d.weather;$('muteBtn').textContent=Save.d.muted?'🔇 Muted':'🔊 Sound';$('gfxBtn') && ($('gfxBtn').textContent='Graphics: '+(high()?'High':'Low'));
   offerLobbyAds();
 }
 let offered='';
@@ -62,8 +62,6 @@ $('finishBtn').onclick=()=>customize('finish',(Save.custom(car().id).finish+1)%3
 $('rimBtn').onclick=()=>customize('rim',(Save.custom(car().id).rim+1)%3);
 $('spoilerBtn').onclick=()=>customize('spoiler',(Save.custom(car().id).spoiler+1)%3);
 $('weather').onchange=e=>{Save.d.weather=e.target.value;Save.store();};
-$('mapSel').onchange=e=>changeMap(e.target.value);
-$('gfxBtn').onclick=()=>{Save.d.gfx=high()?'low':'high';Save.store();renderLobby();};
 $('muteBtn').onclick=()=>{Sound.init();Sound.mute(!Save.d.muted);renderLobby();};
 $('raceBtn').onclick=()=>startRace('race');$('trialBtn').onclick=()=>startRace('trial');
 
@@ -486,5 +484,15 @@ function loop(now){
 }
 $('weather').innerHTML=Object.entries(WEATHER).map(([k,w])=>`<option value="${k}">${w.label}</option>`).join('');
 $('weather').value=Save.d.weather||'rain';
+// Init map button on load
+(function(){
+  const m=Save.d.map||'city';
+  const names={city:'Neon City',desert:'Desert Canyon',snow:'Snow Forest'};
+  const emojis={city:'🌆',desert:'🏜️',snow:'❄️'};
+  const em=document.getElementById('mapBtnEmoji');
+  const nm=document.getElementById('mapBtnName');
+  if(em) em.textContent=emojis[m]||'🌆';
+  if(nm) nm.textContent=names[m]||'Neon City';
+})();
 refreshLobbyCar();renderLobby();requestAnimationFrame(loop);
 window.Apex={get race(){return race;},tryFlight,setCam(n){camMode=n;if(race)race.cam=null;}};
