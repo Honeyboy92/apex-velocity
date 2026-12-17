@@ -72,8 +72,6 @@ void main(){
  else if(T==4){
   float g=noise(W.xz*7.),pud=smoothstep(.5,.68,noise(W.xz*.11))*wet;
   col*=.78+g*.42;
-  float crack=smoothstep(.035,0.,abs(noise(W.xz*.55)-.5))*step(.62,noise(W.xz*.09+7.));
-  col*=1.-crack*.45;col*=.88+.24*noise(W.xz*.23);
   float gl=mix(.05,.45,wet)+pud*.4;
   col=mix(col,env*.75,gl*(.25+fr*.75))+sunCol*pow(max(dot(n,hv),0.),mix(20.,300.,wet))*wet*.6;
   a=alpha<1.?mix(.97,.62,max(wet*.7,pud)):1.;
@@ -81,10 +79,7 @@ void main(){
  else if(T==7&&abs(n.y)<.5){
   vec2 g=vec2((W.x+W.z)/2.6,W.y/3.2),f=fract(g);
   if(f.x>.18&&f.x<.82&&f.y>.25&&f.y<.8&&W.y>3.){float l=h(floor(g));
-   col=l>dim?mix(vec3(1.,.78,.45),vec3(.6,.8,1.),h(floor(g)+7.))*(.7+.35*step(.5,f.y)):env*.45+sky*.08;
-    if(abs(f.x-.5)<.025||abs(f.y-.52)<.025)col*=.4;}
-   else if(W.y>3.){col*=f.y<.1?1.45:f.y>.9?.65:.9+.2*noise(W.xz*3.+W.y*5.);}
-   else{col*=.6;if(f.x>.08&&f.x<.92&&W.y>.3&&W.y<2.6)col=mix(vec3(1.,.72,.4),vec3(.4,.8,1.),h(floor(g*vec2(.5,1.))))*.55;}
+   col=l>dim?mix(vec3(1.,.78,.45),vec3(.6,.8,1.),h(floor(g)+7.))*.85:env*.35;}
  }
  float fg=1.-exp(-pow(length(eye-W)*fogD,1.6));
  o=vec4(mix(col,fogCol,fg),a);
