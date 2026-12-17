@@ -179,19 +179,28 @@ function updatePlayer(dt){
   const gas=keys.KeyW||keys.ArrowUp||(isTouch&&!touch.brake)?1:0, brake=keys.KeyS||keys.ArrowDown||touch.brake?1:0;
   const sIn=(keys.KeyD||keys.ArrowRight||touch.right?1:0)-(keys.KeyA||keys.ArrowLeft||touch.left?1:0);
   p.steer+=(sIn-p.steer)*Math.min(1,dt*9);
-  const boosting=(keys.ShiftLeft||keys.ShiftRight||keys.Space||touch.nitro)&&r.nitro>.01&&!r.flight;
+  // Space = dedicated DRIFT key (also works with touch drift button)
+  const driftKey=keys.Space||touch.drift;
+  const boosting=(keys.ShiftLeft||keys.ShiftRight||touch.nitro)&&r.nitro>.01&&!r.flight;
   r.boosting=boosting;
   const top=st.top/3.6+(boosting?17:0)+(r.flight?8:0);
   if(boosting){r.nitro=Math.max(0,r.nitro-dt*.28/st.nitro);p.vf+=14*dt;}
   if(gas&&p.vf<top) p.vf+=st.acc*(1-.6*clamp(p.vf/top,0,1))*dt*(p.vf<0?2:1);
-  if(brake){if(p.vf>0)p.vf-=(sIn?14:30)*dt;else p.vf=Math.max(-12,p.vf-8*dt);}
-  if(!gas&&!brake)p.vf-=Math.sign(p.vf)*Math.min(Math.abs(p.vf),3*dt);
+  if(brake&&!driftKey){if(p.vf>0)p.vf-=(sIn?14:30)*dt;else p.vf=Math.max(-12,p.vf-8*dt);}
+  if(!gas&&!brake&&!driftKey)p.vf-=Math.sign(p.vf)*Math.min(Math.abs(p.vf),3*dt);
   if(p.vf>top)p.vf-=(p.vf-top)*Math.min(1,dt*.9);
-  const sp=Math.abs(p.vf), drifting=brake&&Math.abs(p.steer)>.3&&p.vf>22&&p.y<.1;
-  const yaw=p.steer*st.steer*clamp(sp/12,0,1)*(1.75-.95*clamp(sp/95,0,1))*(drifting?1.35:1)*(r.flight?.6:1)*Math.sign(p.vf||1);
+  const sp=Math.abs(p.vf);
+  // Drift: Space key OR brake+steer combo
+  const drifting=(driftKey&&Math.abs(sIn)>.1&&p.vf>18&&p.y<.1)||(brake&&Math.abs(p.steer)>.3&&p.vf>22&&p.y<.1);
+  // When Space drift: reduce speed slightly but keep momentum
+  if(driftKey&&p.vf>18){p.vf-=8*dt;}
+  // When Space drift: reduce speed slightly but keep momentum
+  if(driftKey&&p.vf>18){p.vf-=8*dt;}
+  const driftMult = driftKey ? 1.8 : 1.35;
+  const yaw=p.steer*st.steer*clamp(sp/12,0,1)*(1.75-.95*clamp(sp/95,0,1))*(drifting?driftMult:1)*(r.flight?.6:1)*Math.sign(p.vf||1);
   p.h-=yaw*dt;
-  p.vl+=yaw*p.vf*dt*(drifting?.45:.12);
-  p.vl*=Math.exp(-(drifting?1.6:st.grip)*dt);
+  p.vl+=yaw*p.vf*dt*(drifting?.5:.12);
+  p.vl*=Math.exp(-(drifting?1.4:st.grip)*dt);
   p.drifting=drifting;
   if(drifting){r.nitro=Math.min(1,r.nitro+dt*.16);r.drift+=dt*Math.abs(p.vl)*6;
     if(Math.random()<.5)spark(p.x-Math.sin(p.h)*2,.15,p.z-Math.cos(p.h)*2,1,[.5,.5,.55],2,.5,.8);}
