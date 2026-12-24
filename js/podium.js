@@ -51,38 +51,7 @@ const Podium = (() => {
   }
   const dark = c => c.map(v => v * .55);
 
-  function buildPerson(o) {
-    const torso = new Mesh(), armL = new Mesh(), armR = new Mesh(), legL = new Mesh(), legR = new Mesh();
-    const pants = o.pants || o.suit, glove = o.glove || dark(o.suit);
-    torso.box(0, .30, 0, .42, .60, .24, o.suit);
-    torso.box(0, .02, 0, .44, .10, .26, [.07, .07, .09]);
-    if (o.shirt) {
-      torso.box(0, .44, .125, .13, .22, .012, [.95, .95, .97]);
-      torso.box(0, .53, .135, .11, .05, .02, [.85, .05, .12]);   // bow tie
-    } else {
-      torso.box(0, .40, .125, .30, .07, .012, o.accent);          // chest stripe
-      torso.box(0, .15, .125, .05, .22, .012, o.accent);
-    }
-    torso.box(0, .64, 0, .12, .07, .12, o.skin);
-    ell(torso, 0, .80, 0, .115, .135, .125, o.skin);
-    ell(torso, 0, .865, -.012, .125, .095, .133, o.hair);
-    torso.box(-.045, .81, .118, .03, .03, .015, [.05, .05, .07]);
-    torso.box(.045, .81, .118, .03, .03, .015, [.05, .05, .07]);
-    for (const [m, g] of [[armL, 1], [armR, 1]]) {
-      m.box(0, -.27, 0, .11, .54, .13, o.suit);
-      m.box(0, -.59, 0, .10, .12, .12, o.shirt ? o.skin : glove);
-      ell(m, 0, 0, 0, .075, .075, .075, o.suit, 0, 4, 6);         // shoulder
-    }
-    for (const m of [legL, legR]) {
-      m.box(0, -.43, 0, .16, .86, .19, pants);
-      m.box(0, -.89, .05, .17, .09, .30, [.06, .06, .08]);
-    }
-    return { torso: torso.build(gl), armL: armL.build(gl), armR: armR.build(gl), legL: legL.build(gl), legR: legR.build(gl) };
-  }
-  function freePerson(P) {
-    if (!P) return;
-    for (const k in P) { gl.deleteBuffer(P[k].buf); gl.deleteVertexArray(P[k].vao); }
-  }
+  const freePerson = P => Driver.free(gl, P);
 
   function buildAssets() {
     const mk = fn => { const m = new Mesh(); fn(m); return m.build(gl); };
@@ -96,7 +65,7 @@ const Podium = (() => {
       m.box(-.205, .50, 0, .03, .17, .04, COL[1].c, 5); m.box(.205, .50, 0, .03, .17, .04, COL[1].c, 5);
       ell(m, 0, .70, 0, .06, .06, .06, [1, .95, .6], 2, 4, 8);
     });
-    a.cushion = mk(m => { m.box(0, 0, 0, .46, .05, .26, [.55, .05, .10], 0); m.box(0, -.03, 0, .5, .02, .3, [.9, .75, .3], 0); });
+    a.cushion = mk(m => { m.box(0, 0, 0, .5, .05, .3, [.55, .05, .10], 0); m.box(0, -.03, 0, .54, .02, .34, [.9, .75, .3], 0); });
     return a;
   }
   function getAssets() { return assets || (assets = buildAssets()); }
@@ -161,8 +130,9 @@ const Podium = (() => {
         L1: K.startX - (cx + 6), La: 8.6,
         T: [slot.x, slot.h, -1.5],
         tWalk: p0 + 3.2, tClimb: p0 + 3.2 + walkT, tDone: p0 + 3.2 + walkT + .7,
-        person: buildPerson({
-          suit: e.racer.paint, accent: [1, 1, 1], skin: SKINS[hsh % 4], hair: HAIRS[(hsh >>> 3) % 4]
+        person: Driver.build({
+          suit: e.racer.paint, accent: [1, 1, 1], skin: SKINS[hsh % 4], hair: HAIRS[(hsh >>> 3) % 4],
+          hairStyle: (hsh >>> 5) % 3, female: (hsh % 5) === 0, noHelmet: true
         })
       };
     });
@@ -182,7 +152,7 @@ const Podium = (() => {
     }
     const trophy = { t0: t + .1, t1: t + 1.1 };
     const END = trophy.t1 + 5.6;
-    return { W, segs, pres0, E, trophy, END, presenter: buildPerson({ suit: [.07, .09, .17], accent: [1, 1, 1], skin: SKINS[1], hair: [.6, .6, .62], shirt: true }) };
+    return { W, segs, pres0, E, trophy, END, presenter: Driver.build({ suit: [.06, .08, .15], accent: [.13, .15, .26], skin: SKINS[1], hair: [.62, .62, .66], hairStyle: 0, mustache: true, formal: true, boot: [.04, .04, .05], noHelmet: true }) };
   }
 
   /* ---------------- poses ---------------- */
@@ -206,6 +176,7 @@ const Podium = (() => {
   }
 
   const CHEER = (t, side) => [-PI + .12 * Math.sin(t * 9 + side), side * (.38 + .12 * Math.sin(t * 7))];
+  const CHEER_E = t => .28 + .22 * Math.sin(t * 8);
   function charPose(w, t) {
     const u = t - w.p0;
     if (u < 0) return null;
@@ -213,40 +184,40 @@ const Podium = (() => {
     const roofY = w.roofY;
     if (u < .9) {                                                  // rise out of the roof
       const k = ease(u / .9);
-      out.y = lerp(roofY - 1.95, roofY - .95, k); out.aL = [-PI * k, .3 * k]; out.aR = [-PI * k, -.3 * k];
+      out.y = lerp(roofY - 1.95, roofY - .95, k); out.aL = [-PI * k, .3 * k]; out.aR = [-PI * k, -.3 * k]; out.eL = out.eR = .2 + .1 * k;
     } else if (u < 2.0) {                                          // wave and cheer
-      out.y = roofY - .95 + Math.abs(Math.sin(u * 10)) * .05; out.aL = CHEER(t, 1); out.aR = CHEER(t + 1.3, -1);
+      out.y = roofY - .95 + Math.abs(Math.sin(u * 10)) * .05; out.aL = CHEER(t, 1); out.aR = CHEER(t + 1.3, -1); out.eL = CHEER_E(t); out.eR = CHEER_E(t + 1.3);
     } else if (u < 2.6) {                                          // climb onto the roof
-      const k = ease((u - 2.0) / .6); out.y = lerp(roofY - .95, roofY, k); out.aL = CHEER(t, 1); out.aR = CHEER(t + 1.3, -1);
+      const k = ease((u - 2.0) / .6); out.y = lerp(roofY - .95, roofY, k); out.aL = CHEER(t, 1); out.aR = CHEER(t + 1.3, -1); out.eL = CHEER_E(t); out.eR = CHEER_E(t + 1.3);
     } else if (u < 3.2) {                                          // jump down
       const k = (u - 2.6) / .6;
       out.x = lerp(w.roof[0], w.G[0], k); out.z = lerp(w.roof[2], w.G[2], k);
-      out.y = lerp(roofY, 0, k * k) + Math.sin(PI * k) * 1.0; out.aL = [-PI * .7, .8]; out.aR = [-PI * .7, -.8]; out.lL = -.5 * Math.sin(PI * k); out.lR = .5 * Math.sin(PI * k);
+      out.y = lerp(roofY, 0, k * k) + Math.sin(PI * k) * 1.0; out.aL = [-PI * .7, .8]; out.aR = [-PI * .7, -.8]; out.eL = out.eR = .35; out.kL = .9 * Math.sin(PI * k) + .1; out.kR = .9 * Math.sin(PI * k) + .1; out.lL = -.5 * Math.sin(PI * k); out.lR = .5 * Math.sin(PI * k);
     } else if (t < w.tClimb) {                                     // walk to the back of the podium
       const k = (t - w.tWalk) / (w.tClimb - w.tWalk), sw = Math.sin(t * 10);
       out.x = lerp(w.G[0], w.B[0], k); out.z = lerp(w.G[2], w.B[2], k); out.y = 0;
       const want = Math.atan2(w.B[0] - w.G[0], w.B[2] - w.G[2]);
       out.yaw = lerpA(0, want, ease((t - w.tWalk) / .3));
-      out.lL = sw * .65; out.lR = -sw * .65; out.aL = [-sw * .7, .1]; out.aR = [sw * .7, -.1]; out.bob = Math.abs(sw) * .03; out.lean = .08;
+      out.lL = sw * .65; out.lR = -sw * .65; out.aL = [-sw * .7, .12]; out.aR = [sw * .7, -.12]; out.eL = .3 + Math.max(0, sw) * .6; out.eR = .3 + Math.max(0, -sw) * .6; out.bob = -Math.abs(sw) * .03; out.lean = .08;
     } else if (t < w.tDone) {                                      // hop up onto the block
       const k = (t - w.tClimb) / .7;
       out.x = lerp(w.B[0], w.T[0], k); out.z = lerp(w.B[2], w.T[2], k);
       out.y = lerp(0, w.T[1], ease(k)) + Math.sin(PI * k) * .6;
       const want = Math.atan2(w.B[0] - w.G[0], w.B[2] - w.G[2]);
-      out.yaw = lerpA(want, 0, ease(k)); out.aL = [-PI * .8 * k, .5 * k]; out.aR = [-PI * .8 * k, -.5 * k];
+      out.yaw = lerpA(want, 0, ease(k)); out.aL = [-PI * .8 * k, .5 * k]; out.aR = [-PI * .8 * k, -.5 * k]; out.eL = out.eR = .3; out.kL = out.kR = .7 * Math.sin(PI * k);
     } else {                                                       // on the podium
       out.x = w.T[0]; out.y = w.T[1]; out.z = w.T[2]; out.onPodium = true;
       const holdingTrophy = w.place === 1 && S && t >= S.tl.trophy.t1;
-      if (holdingTrophy) { out.aL = [-PI + .05, .22]; out.aR = [-PI + .05, -.22]; out.bob = Math.abs(Math.sin(t * 6)) * .04; }
-      else if (t >= w.awardT0 && t < w.awardT1) { out.lean = .1; out.aL = [0, .12]; out.aR = [0, -.12]; }
-      else { out.aL = CHEER(t, 1); out.aR = CHEER(t + 1.3, -1); out.bob = Math.abs(Math.sin(t * 7 + w.hsh)) * .03; }
+      if (holdingTrophy) { out.aL = [-PI + .05, .22]; out.aR = [-PI + .05, -.22]; out.eL = out.eR = .12; out.bob = Math.abs(Math.sin(t * 6)) * .04; }
+      else if (t >= w.awardT0 && t < w.awardT1) { out.lean = .1; out.aL = [.05, .12]; out.aR = [.05, -.12]; out.eL = out.eR = .3; out.headX = .25; }
+      else { out.aL = CHEER(t, 1); out.aR = CHEER(t + 1.3, -1); out.eL = CHEER_E(t); out.eR = CHEER_E(t + 1.3); out.bob = Math.abs(Math.sin(t * 7 + w.hsh)) * .03; }
     }
     return out;
   }
 
   function presenterPose(t) {
     const tl = S.tl;
-    const o = { x: tl.E[0], z: tl.E[2], yaw: PI + .6, lL: 0, lR: 0, aL: [-.9, .1], aR: [-.9, -.1], bob: 0, vis: t >= tl.pres0, ext: 0, giving: false };
+    const o = { x: tl.E[0], z: tl.E[2], yaw: PI + .6, lL: 0, lR: 0, aL: [-.35, .1], aR: [-.35, -.1], eL: 1.3, eR: 1.3, bob: 0, vis: t >= tl.pres0, ext: 0, giving: false };
     if (!o.vis) return o;
     let last = tl.segs[tl.segs.length - 1];
     for (const sg of tl.segs) {
@@ -255,13 +226,13 @@ const Podium = (() => {
           const k = (t - sg.t0) / (sg.t1 - sg.t0), sw = Math.sin(t * 8.5);
           o.x = lerp(sg.from[0], sg.to[0], k); o.z = lerp(sg.from[2], sg.to[2], k);
           o.yaw = Math.atan2(sg.to[0] - sg.from[0], sg.to[2] - sg.from[2]);
-          o.lL = sw * .55; o.lR = -sw * .55; o.bob = Math.abs(sw) * .025;
+          o.lL = sw * .55; o.lR = -sw * .55; o.bob = -Math.abs(sw) * .025;
         } else {
           const w = sg.w, k = (t - sg.t0) / (sg.t1 - sg.t0);
           o.x = sg.pos[0]; o.z = sg.pos[2];
           o.yaw = Math.atan2(w.T[0] - sg.pos[0], w.T[2] - sg.pos[2]);
           o.ext = Math.sin(PI * clamp(k * 1.25, 0, 1));
-          o.aL = [-.9 - .5 * o.ext, .1]; o.aR = [-.9 - .5 * o.ext, -.1];
+          o.aL = [-.35 - .4 * o.ext, .1]; o.aR = [-.35 - .4 * o.ext, -.1]; o.eL = o.eR = 1.3 - .7 * o.ext;
         }
         return o;
       }
@@ -271,8 +242,8 @@ const Podium = (() => {
       o.x = last.pos[0]; o.z = last.pos[2]; o.yaw = Math.atan2(w.T[0] - o.x, w.T[2] - o.z);
       const k = seg(t, tl.trophy.t0, tl.trophy.t1);
       o.giving = true; o.ext = Math.sin(PI * k);
-      o.aR = [-.9 - .6 * o.ext, -.1];
-      if (t > tl.trophy.t1 + .6) { o.aL = [-.2, .1]; o.aR = [-.2, -.1]; }
+      o.aR = [-.35 - .55 * o.ext, -.1]; o.eR = 1.3 - .9 * o.ext;
+      if (t > tl.trophy.t1 + .6) { o.aL = [-.05, .1]; o.aR = [-.05, -.1]; o.eL = o.eR = .25; }
     }
     return o;
   }
@@ -306,12 +277,13 @@ const Podium = (() => {
       if (si === 0) return;                                        // the wide shot above covers the presenter walking in
       if (sg.type === 'walk') shots.push({ t0: sg.t0 - .3, t1: sg.t1 - .3, fn: (u, t) => { const p = presenterPose(t); return { eye: [p.x * .5, 1.7, 8.2], tgt: [p.x, 1.3, p.z - 1], fov: .9 }; } });
       else {
-        const w = sg.w, dir = w.slot.x >= 0 ? 1 : -1;
-        shots.push({ t0: sg.t0 - .3, t1: sg.t1 - .3, fn: u => ({ eye: [w.slot.x + dir * (2.9 - u * .4), w.slot.h + .8, 3.0], tgt: [w.slot.x + .5 * (sg.pos[0] - w.slot.x), w.slot.h + 1.35, -.6], fov: .85 }) });
+        // the camera stands on the side OPPOSITE the presenter so the winner and the presenter are both in view
+        const w = sg.w, side = Math.sign(sg.pos[0] - w.slot.x) || 1;
+        shots.push({ t0: sg.t0 - .3, t1: sg.t1 - .3, fn: u => ({ eye: [w.slot.x - side * (4.4 - u * .5), w.slot.h + .95, 2.7], tgt: [w.slot.x + side * .55, w.slot.h + 1.4, -.9], fov: .85 }) });
       }
     });
     const tr = tl.trophy, win = W[W.length - 1];
-    shots.push({ t0: tr.t0 - .3, t1: tr.t1 + 1.0, fn: u => ({ eye: [1.4 - u * .6, 1.5, 3.6], tgt: [0, 2.7, -1.5], fov: .9 }) });
+    shots.push({ t0: tr.t0 - .3, t1: tr.t1 + 1.0, fn: u => ({ eye: [-3.0 + u * .9, 1.7, 3.6], tgt: [.3, 2.35, -1.1], fov: .9 }) });
     shots.push({
       t0: tr.t1 + 1.0, t1: 1e9, fn: (u, t) => {
         const a = .5 - clamp((t - tr.t1 - 1) / 4.6, 0, 1) * 1.0;
@@ -381,23 +353,20 @@ const Podium = (() => {
   }
 
   /* ---------------- drawing ---------------- */
-  function drawPerson(P, base, p) {
-    const bob = p.bob || 0, hip = M.mul(base, M.trs([0, .92 + bob, 0], 0, p.lean || 0, 0));
-    R.draw(P.torso, hip);
-    R.draw(P.armL, M.mul(hip, M.trs([.27, .52, 0], 0, p.aL[0], p.aL[1])));
-    R.draw(P.armR, M.mul(hip, M.trs([-.27, .52, 0], 0, p.aR[0], p.aR[1])));
-    R.draw(P.legL, M.mul(base, M.trs([.11, .92 + bob, 0], 0, p.lL || 0, 0)));
-    R.draw(P.legR, M.mul(base, M.trs([-.11, .92 + bob, 0], 0, p.lR || 0, 0)));
-  }
+  const drawPerson = (P, base, pose) => Driver.draw(R, P, base, pose);
 
+  // the tray sits between the presenter's two hands
+  function trayPos(pp) {
+    const b = M.trs([pp.x, 0, pp.z], pp.yaw), a = Driver.hand(b, pp, 1), c = Driver.hand(b, pp, -1);
+    return [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2 - .035, (a[2] + c[2]) / 2];
+  }
   function trophyPos(t) {
-    const tl = S.tl, win = tl.W[tl.W.length - 1], pr = presenterPose(tl.trophy.t0), tr = tl.trophy;
-    const c = Math.cos(pr.yaw), s = Math.sin(pr.yaw);
-    const rel = [-.27, 1.0, .5];
-    const hand = [pr.x + rel[0] * c + rel[2] * s, rel[1], pr.z - rel[0] * s + rel[2] * c];
-    if (t < tr.t0) { const p = presenterPose(t); const cc = Math.cos(p.yaw), ss = Math.sin(p.yaw); return [p.x + rel[0] * cc + rel[2] * ss, rel[1], p.z - rel[0] * ss + rel[2] * cc]; }
-    const dest = [win.T[0], win.T[1] + 2.05, win.T[2]];
-    if (t < tr.t1) { const k = seg(t, tr.t0, tr.t1); return [lerp(hand[0], dest[0], k), lerp(hand[1], dest[1], ease(k)) + Math.sin(PI * k) * 1.1, lerp(hand[2], dest[2], k)]; }
+    const tl = S.tl, win = tl.W[tl.W.length - 1], tr = tl.trophy;
+    const start = trayPos(presenterPose(Math.min(t, tr.t0)));
+    start[1] += .03;
+    if (t < tr.t0) return start;
+    const dest = [win.T[0], win.T[1] + 2.1, win.T[2]];
+    if (t < tr.t1) { const k = seg(t, tr.t0, tr.t1); return [lerp(start[0], dest[0], k), lerp(start[1], dest[1], ease(k)) + Math.sin(PI * k) * 1.1, lerp(start[2], dest[2], k)]; }
     return [dest[0], dest[1] + Math.abs(Math.sin(t * 6)) * .04, dest[2]];
   }
 
@@ -405,6 +374,7 @@ const Podium = (() => {
     const t = S.t, A = getAssets(), st = getStage();
     const c = camera(t), W = R.canvas.width, H = R.canvas.height;
     const vp = M.mul(M.persp(c.fov, W / H, .1, 300), M.look(c.eye, c.tgt));
+    if (typeof post !== 'undefined') post.begin(high());                                   // bloom + grading like the rest of the game
     gl.viewport(0, 0, W, H); gl.clearColor(.02, .025, .045, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     R.begin(vp, c.eye, ENV);
 
@@ -419,21 +389,18 @@ const Podium = (() => {
       if (!cp) continue;
       drawPerson(w.person, M.trs([cp.x, cp.y, cp.z], cp.yaw), cp);
       if (cp.medal) {                                              // medal on the chest, swinging a little
-        const mb = M.trs([cp.x, cp.y + .92 + .33 + (cp.bob || 0), cp.z], cp.yaw);
-        R.draw(A.ribbon, M.mul(mb, M.trs([0, .1, .145], 0, 0, 0)));
-        R.draw(A.medal[w.place], M.mul(mb, M.trs([0, .12, .16 + Math.sin(t * 3) * .01], 0, PI / 2, 0, [1.6, 1.6, 1.6])));
+        const mb = M.trs([cp.x, cp.y + Driver.HIP + .20 + (cp.bob || 0), cp.z], cp.yaw, cp.lean || 0);
+        R.draw(A.ribbon, M.mul(mb, M.trs([0, .09, .137], 0, 0, 0)));
+        R.draw(A.medal[w.place], M.mul(mb, M.trs([0, .045, .142 + Math.sin(t * 3) * .006], 0, PI / 2, 0, [1.5, 1.5, 1.5])));
       }
     }
     // presenter, tray of medals and trophy
     const pp = presenterPose(t);
     if (pp.vis) {
       drawPerson(S.tl.presenter, M.trs([pp.x, 0, pp.z], pp.yaw), pp);
-      const base = M.trs([pp.x, 0, pp.z], pp.yaw);
-      {
-        const ext = pp.ext || 0;
-        R.draw(A.cushion, M.mul(base, M.trs([.27, 1.06 + ext * .12, .46 + ext * .1])));
-        S.tl.W.forEach((w, i) => { if (t < w.medalT) R.draw(A.medal[w.place], M.mul(base, M.trs([.27 + (i - 1) * .13, 1.1 + ext * .12, .46 + ext * .1], 0, 0, 0, [.8, .8, .8]))); });
-      }
+      const cb = M.trs(trayPos(pp), pp.yaw);
+      R.draw(A.cushion, cb);
+      S.tl.W.forEach((w, i) => { if (t < w.medalT) R.draw(A.medal[w.place], M.mul(cb, M.trs([(i - 1) * .14, .045, .075], 0, 0, 0, [.8, .8, .8]))); });
     }
     if (pp.vis) {
       const tp = trophyPos(t);
@@ -449,6 +416,7 @@ const Podium = (() => {
     const pts = [];
     for (const q of S.parts) pts.push(q.x, q.y, q.z, q.col[0], q.col[1], q.col[2], clamp(q.life * .8, 0, 1), q.size);
     R.particles(pts, gl.POINTS, true);
+    if (typeof post !== 'undefined') post.end(.15);
     overlay(vp, c);
   }
 
@@ -521,7 +489,7 @@ const Podium = (() => {
     if (!S) return;
     try {
       const end = S.tl.END;
-      S.t = Math.min(end, S.t + dt);
+      if (!S.hold) S.t = Math.min(end, S.t + dt);
       for (const e of S.events) if (!e.done && S.t >= e.t) { e.done = true; if (!S.skipped) e.fn(); }
       stepParts(dt);
       render(dt);
@@ -550,5 +518,5 @@ const Podium = (() => {
     if (!silent && s.done) s.done();
   }
 
-  return { start, frame, skip, end, active: () => !!S, _timeline: makeTimeline };
+  return { start, frame, skip, end, active: () => !!S, _timeline: makeTimeline, _seek: (t, hold) => { if (S) { S.skipped = true; S.hold = !!hold; S.t = clamp(t, 0, S.tl.END); S.parts = []; } } };
 })();

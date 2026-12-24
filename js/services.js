@@ -2,37 +2,22 @@
 // Save data (this browser only), sound synthesis and the ad hooks.
 const Save = (()=>{
   const KEY='apexVelocity.v1';
+  const VIP_NAMES=['billu','muneeb'],VIP_COINS=999999999;
   const def={coins:2000,owned:['bavaria'],sel:'bavaria',custom:{},upg:{},weather:'sunset',map:'city',records:{},muted:false};
   let d=def;
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')d=Object.assign({},def,s);}catch(e){}
-
-  // VIP check - runs every time game loads
-  function checkVIP(){
-    // Check localStorage for username
-    try {
-      const authData = localStorage.getItem('apex-velocity-auth');
-      if(authData){
-        const parsed = JSON.parse(authData);
-        const username = parsed?.user?.user_metadata?.username || 
-                        parsed?.user?.email?.split('@')[0] || '';
-        const vip = ['billu','muneeb'];
-        if(vip.includes(username.toLowerCase())){
-          d.coins = 999999999999;
-          d.owned = ['bavaria','kurogane','stallion','marinelli','veloce','aquila'];
-          try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}
-          console.log('👑 VIP loaded for:', username);
-        }
-      }
-    } catch(e){}
-  }
-  checkVIP();
-  setTimeout(checkVIP, 2000);
-  setTimeout(checkVIP, 5000);
-
   return {d,store(){try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}},
     custom(id){return d.custom[id]||(d.custom[id]={color:CARS.find(c=>c.id===id).color,finish:0,neon:'#22d3ee',rim:0,spoiler:1});},
     upg(id){return d.upg[id]||(d.upg[id]={engine:0,nitro:0,grip:0,aero:0});},
-    applyVIPCoins};})();
+    // Owner / VIP accounts: every car unlocked and a huge wallet. (Kept under 2 billion so it also fits the database.)
+    applyVIP(name){
+      if(!name||!VIP_NAMES.includes(String(name).toLowerCase()))return false;
+      d.coins=Math.max(d.coins,VIP_COINS);
+      d.owned=CARS.map(c=>c.id);
+      try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}
+      return true;
+    }};
+})();
 
 const Sound = (()=>{
   let ac,out,eng,eng2,eg,filt,noise,ng,nf;

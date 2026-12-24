@@ -44,7 +44,9 @@ function cleanUsername(raw) {
 // =====================================================
 function initSupabase() {
   if (window.supabase) {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, storageKey: 'apex-velocity-auth', storage: window.localStorage, autoRefreshToken: true }
+    });
     
     // Show game IMMEDIATELY - don't wait for auth
     showGameUI();
@@ -224,23 +226,10 @@ async function loadPlayerDataOnce() {
     }
 
     currentPlayer = data;
-
-    // 👑 VIP: Billu aur Muneeb ko 999999999999 coins + all cars
-    const vipNames = ['billu','muneeb'];
-    if(vipNames.includes(data.username.toLowerCase())){
-      if(supabase) await supabase.from('players').update({coins:999999999999}).eq('id', data.id);
-      currentPlayer.coins = 999999999999;
-      data.coins = 999999999999;
-      // Give all cars in local save
-      if(typeof Save !== 'undefined'){
-        Save.d.coins = 999999999999;
-        Save.d.owned = ['bavaria','kurogane','stallion','marinelli','veloce','aquila'];
-        Save.store();
-      }
-      console.log('👑 VIP:', data.username, '- 999999999999 coins!');
-      showToastMsg('👑 VIP: 999,999,999,999 coins!');
+    if (typeof Save !== 'undefined' && Save.applyVIP(data.username)) {          // owner accounts
+      showToastMsg('👑 VIP account: all cars unlocked');
+      data.coins = Save.d.coins; currentPlayer.coins = Save.d.coins;
     }
-
     if (typeof Save !== 'undefined' && data.coins > 0) {
       Save.d.coins = Math.max(Save.d.coins, data.coins);
       Save.store();
@@ -261,7 +250,7 @@ async function loadPlayerDataOnce() {
 async function saveGameState() {
   if (!currentUser || !currentPlayer || !sb) return;
   try {
-    const coins = typeof Save !== 'undefined' ? Save.d.coins : currentPlayer.coins;
+    const coins = Math.min(2000000000, typeof Save !== 'undefined' ? Save.d.coins : currentPlayer.coins);   // database column is a 32-bit integer
     await withTimeout(sb.from('players')
       .update({ coins, last_login: new Date().toISOString() })
       .eq('id', currentPlayer.id));

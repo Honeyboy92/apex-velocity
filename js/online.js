@@ -72,6 +72,8 @@ const Online = (() => {
       a.vf = m.v; a.steer += ((m.s || 0) - a.steer) * k;
       a.wing += ((m.w ? 1 : 0) - a.wing) * Math.min(1, dt * 5);
       a.spin += a.vf * dt / .38;
+      const rt = a.wing > .5 ? a.steer * .6 : a.steer * Math.min(1, Math.abs(a.vf) / 50) * .11;
+      a.roll += (rt - a.roll) * Math.min(1, dt * 6);
     }
   }
 

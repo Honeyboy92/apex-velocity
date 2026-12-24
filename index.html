@@ -10,102 +10,489 @@
 <title>Apex Velocity | Free 3D Browser Racing Game</title>
 <meta name="description" content="Race, drift, boost and glide in Apex Velocity, a free 3D racing game that runs in your browser.">
 <link rel="stylesheet" href="css/style.css">
-<!-- Google AdSense + H5 Games Ads (one tag only) -->
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3963335720001081" crossorigin="anonymous"></script>
-<script>
-  window.adsbygoogle = window.adsbygoogle || [];
-  var adBreak = function (o) { adsbygoogle.push(o); };
-  var adConfig = adBreak;
-</script>
+<script>window.adsbygoogle=window.adsbygoogle||[];var adBreak=function(o){adsbygoogle.push(o);};var adConfig=adBreak;</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
-<canvas id="gl"></canvas><canvas id="fx"></canvas><div id="slowmo"></div>
+
+<!-- ══════════════════════════════════════════════
+     CANVAS LAYERS
+══════════════════════════════════════════════ -->
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="slowmo"></div>
+<canvas id="particles"></canvas>
+
+<!-- ══════════════════════════════════════════════
+     TOAST
+══════════════════════════════════════════════ -->
 <div id="toast" role="status"></div>
 
-<main id="lobby">
-  <header class="panel">
-    <h1>APEX <span>VELOCITY</span></h1>
-    <div class="coin">◎ <b id="coins">0</b> Apex Coins</div>
-  </header>
-  <section id="carPanel" class="panel">
-    <div class="switch"><button id="prev" aria-label="Previous car">‹</button><div><h2 id="carName"></h2><p id="carTag"></p></div><button id="next" aria-label="Next car">›</button></div>
-    <div id="stats"></div>
-    <button id="buyBtn" class="primary"></button>
-    <p id="tdNote" class="note">Test drive unlocked for one race</p>
-    <button id="adDrive" class="ad" hidden>▶ Watch ad: 1-race test drive</button>
-  </section>
-  <section id="shop" class="panel">
-    <details open><summary>Customize</summary>
-      <div class="row"><label>Paint <input type="color" id="paint"></label><label>Neon <input type="color" id="neon"></label></div>
-      <div class="row"><button id="finishBtn"></button><button id="rimBtn"></button><button id="spoilerBtn"></button></div>
-    </details>
-    <details open><summary>Upgrades</summary><div id="upgrades"></div></details>
-  </section>
-  <footer class="panel">
-    <select id="mapSel" aria-label="Map"></select>
-    <select id="weather" aria-label="Weather"></select>
-    <button id="multiplayerBtn" class="primary" onclick="showMultiplayerMenu()" style="display:none">🎮 Multiplayer</button>
-    <button id="raceBtn" class="primary">Race</button>
-    <button id="trialBtn">Time Trial</button>
-    <button id="adCoins" class="ad" hidden>▶ Watch ad: +1,000 coins</button>
-    <button id="muteBtn"></button>
-    <button id="loginBtn" class="primary" onclick="showAuthUI()" style="background:linear-gradient(90deg,#059669,#10b981)">🔐 Sign In</button>
-    <div id="userDisplay" style="display:none;color:#22d3ee;font-weight:700;align-items:center;gap:6px"></div>
-    <button id="logoutBtn" onclick="signOut()" style="display:none;background:#dc2626;border:0">🚪 Logout</button>
-    <nav><a href="how-to-play.html">How to play</a><a href="about.html">About &amp; contact</a><a href="privacy.html">Privacy</a></nav>
-  </footer>
-</main>
+<!-- ══════════════════════════════════════════════
+     MAP PICKER MODAL
+══════════════════════════════════════════════ -->
+<div id="mapPicker" class="modal" style="display:none" onclick="if(event.target===this)closeMapPicker()">
+  <div class="picker-panel">
+    <div class="picker-head">
+      <h2>🗺️ Select Track</h2>
+      <button class="icon-btn" onclick="closeMapPicker()">✕</button>
+    </div>
+    <div class="map-grid">
+      <div class="map-card" data-map="city" onclick="selectMap('city')">
+        <div class="map-thumb city-thumb">
+          <div class="thumb-glow"></div>
+          <div class="thumb-road"></div>
+          <svg class="thumb-svg" viewBox="0 0 60 50"><rect x="10" y="20" width="8" height="30" fill="#1e3a5f" opacity=".8"/><rect x="22" y="10" width="8" height="40" fill="#1e3a5f" opacity=".8"/><rect x="34" y="15" width="8" height="35" fill="#1e3a5f" opacity=".8"/><rect x="46" y="25" width="8" height="25" fill="#1e3a5f" opacity=".8"/><line x1="0" y1="40" x2="60" y2="40" stroke="#22d3ee" stroke-width="1" opacity=".5"/></svg>
+        </div>
+        <div class="map-card-info">
+          <h3>Neon City</h3>
+          <p>Urban night circuit</p>
+          <div class="map-badges"><span class="badge cyan">Technical</span><span class="badge blue">Night</span></div>
+        </div>
+        <div class="map-check">✓</div>
+      </div>
 
+      <div class="map-card" data-map="desert" onclick="selectMap('desert')">
+        <div class="map-thumb desert-thumb">
+          <div class="thumb-glow"></div>
+          <div class="thumb-road"></div>
+          <svg class="thumb-svg" viewBox="0 0 60 50"><path d="M0 35 Q15 20 30 30 Q45 40 60 25" fill="none" stroke="#f97316" stroke-width="1.5" opacity=".6"/><circle cx="45" cy="12" r="8" fill="#f97316" opacity=".3"/><path d="M5 40 L10 30 L15 40" fill="#b45309" opacity=".6"/><path d="M40 42 L46 28 L52 42" fill="#b45309" opacity=".6"/></svg>
+        </div>
+        <div class="map-card-info">
+          <h3>Desert Canyon</h3>
+          <p>High speed open roads</p>
+          <div class="map-badges"><span class="badge orange">Fast</span><span class="badge yellow">Wide</span></div>
+        </div>
+        <div class="map-check">✓</div>
+      </div>
+
+      <div class="map-card" data-map="snow" onclick="selectMap('snow')">
+        <div class="map-thumb snow-thumb">
+          <div class="thumb-glow"></div>
+          <div class="thumb-road"></div>
+          <svg class="thumb-svg" viewBox="0 0 60 50"><path d="M0 38 Q10 25 20 30 Q30 35 40 20 Q50 10 60 25" fill="none" stroke="#a78bfa" stroke-width="1.5" opacity=".6"/><circle cx="10" cy="15" r="2" fill="white" opacity=".6"/><circle cx="30" cy="8" r="1.5" fill="white" opacity=".5"/><circle cx="50" cy="12" r="2" fill="white" opacity=".6"/><circle cx="20" cy="22" r="1" fill="white" opacity=".4"/></svg>
+        </div>
+        <div class="map-card-info">
+          <h3>Snow Forest</h3>
+          <p>Slippery scenic bends</p>
+          <div class="map-badges"><span class="badge purple">Tricky</span><span class="badge teal">Scenic</span></div>
+        </div>
+        <div class="map-check">✓</div>
+      </div>
+    </div>
+    <div class="picker-weather">
+      <span>⛅ Weather</span>
+      <select id="weather" aria-label="Weather"></select>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SETTINGS MODAL
+══════════════════════════════════════════════ -->
+<div id="settingsModal" class="modal" style="display:none" onclick="if(event.target===this)closeSettings()">
+  <div class="settings-panel">
+    <div class="picker-head">
+      <h2>⚙️ Settings</h2>
+      <button class="icon-btn" onclick="closeSettings()">✕</button>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Graphics Quality</div>
+      <div class="settings-row">
+        <span>🖥️ Quality</span>
+        <div class="toggle-group" id="gfxToggle">
+          <button class="toggle-btn" data-val="low" onclick="setGfx('low')">Low</button>
+          <button class="toggle-btn" data-val="high" onclick="setGfx('high')">High</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Audio</div>
+      <div class="settings-row">
+        <span>🔊 Sound</span>
+        <div class="toggle-group" id="muteToggle">
+          <button class="toggle-btn" data-val="on" onclick="setSoundOn()">On</button>
+          <button class="toggle-btn" data-val="off" onclick="setSoundOff()">Off</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Account</div>
+      <div id="settingsAccount">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-label">Links</div>
+      <div class="settings-links">
+        <a href="how-to-play.html">📖 How to Play</a>
+        <a href="about.html">ℹ️ About</a>
+        <a href="privacy.html">🔒 Privacy Policy</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     DAILY REWARDS MODAL
+══════════════════════════════════════════════ -->
+<div id="dailyRewardsModal" class="modal" style="display:none" onclick="if(event.target===this)closeDailyRewards()">
+  <div class="daily-panel">
+    <div class="daily-head">
+      <h2>🎁 Daily Reward</h2>
+      <button class="icon-btn" onclick="closeDailyRewards()">✕</button>
+    </div>
+    <div class="daily-body">
+      <div class="daily-icon">🏆</div>
+      <h3 id="dailyTitle">Come back every day!</h3>
+      <p id="dailySub" class="daily-sub">Keep your streak going for bigger rewards.</p>
+      <div id="dailyCoins" class="daily-coins"></div>
+      <div class="daily-streak">
+        <div id="dailyStreakDots" class="streak-dots"></div>
+        <span id="dailyStreakLabel" class="streak-label"></span>
+      </div>
+    </div>
+    <button id="dailyClaimBtn" class="primary w100" onclick="claimDailyReward()">Claim Reward</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     MAIN LOBBY
+══════════════════════════════════════════════ -->
+<main id="lobby">
+
+  <!-- ── TOP LEFT: LOGO ── -->
+  <div class="brand" aria-label="Apex Velocity">
+    <span class="brand-flag">🏁</span>
+    <span class="brand-text"><b class="b1">APEX</b><b class="b2">VELOCITY</b></span>
+  </div>
+
+  <!-- ── TOP RIGHT: PROFILE + CURRENCY ── -->
+  <div class="topbar-right">
+    <button class="profile-card" id="sidebarPlayer" type="button" aria-label="Profile">
+      <span class="avatar">👤</span>
+      <span class="prof-info">
+        <b class="prof-name" id="sidebarPlayerName">Guest</b>
+        <small class="prof-level" id="sidebarPlayerLevel">Level 1</small>
+        <i class="xp"><u id="profBar"></u></i>
+      </span>
+    </button>
+    <div class="res-pill res-pill--coin"><span class="res-ico">🪙</span><b id="coins">0</b><button class="plus" type="button" onclick="showDailyRewards()" aria-label="Free coins">＋</button></div>
+    <div class="res-pill res-pill--gem"><span class="res-ico">💎</span><b id="gems">0</b><button class="plus" type="button" onclick="gemInfo()" aria-label="About gems">＋</button></div>
+    <button id="loginBtn" class="signin-chip" type="button" onclick="showAuthUI()">🔐 Sign In</button>
+    <div id="userDisplay" hidden></div>
+    <button id="muteBtn" style="display:none" aria-hidden="true"></button>
+    <button id="gfxBtn"  style="display:none" aria-hidden="true"></button>
+  </div>
+
+  <!-- ── LEFT MENU ── -->
+  <nav class="menu-col" id="sideMenu">
+    <button class="mbtn mbtn--play" id="raceBtn" type="button">
+      <span class="mbtn-ico"><i class="play-tri"></i></span>
+      <span class="mbtn-txt"><b>PLAY</b><small>Jump into the race!</small></span>
+      <span class="mbtn-arrow">›</span>
+    </button>
+    <button class="mbtn" id="navMultiplayer" type="button" onclick="navMultiplayer()">
+      <span class="mbtn-ico">🏆</span>
+      <span class="mbtn-txt"><b>LOBBY</b><small>Play with others</small></span>
+      <span class="mbtn-arrow">›</span>
+    </button>
+    <button class="mbtn" id="navMaps" type="button" onclick="showMapPicker()">
+      <span class="mbtn-ico">🗺️</span>
+      <span class="mbtn-txt"><b>MAPS</b><small>Explore new tracks</small></span>
+      <span class="mbtn-arrow">›</span>
+    </button>
+    <button class="mbtn" id="navGarage" type="button" onclick="showGarageMenu()">
+      <span class="mbtn-ico">🚗</span>
+      <span class="mbtn-txt"><b>GARAGE</b><small>Customize your car</small></span>
+      <span class="mbtn-arrow">›</span>
+    </button>
+    <button class="mbtn" id="navShop" type="button" onclick="navShop()">
+      <span class="mbtn-ico">🛒</span>
+      <span class="mbtn-txt"><b>SHOP</b><small>Get cool items</small></span>
+      <span class="mbtn-arrow">›</span>
+    </button>
+    <button class="mbtn" id="navSettings" type="button" onclick="openSettings()">
+      <span class="mbtn-ico">⚙️</span>
+      <span class="mbtn-txt"><b>SETTINGS</b><small>Game preferences</small></span>
+      <span class="mbtn-arrow">›</span>
+    </button>
+    <button class="mbtn mbtn--quit" id="navQuit" type="button" onclick="navQuit()">
+      <span class="mbtn-ico">🚪</span>
+      <span class="mbtn-txt"><b>QUIT</b><small>Leave the game</small></span>
+      <span class="mbtn-arrow">›</span>
+    </button>
+  </nav>
+
+  <!-- ══ HOME VIEW ══ -->
+  <section class="menu-main" id="menuMain">
+
+    <div class="hero">
+      <h1 class="hero-title"><span class="h1">APEX</span><span class="h2">VELOCITY</span></h1>
+      <p class="hero-tag"><i></i><em>Drive</em><b>•</b><em>Race</em><b>•</b><em>Win</em><i></i></p>
+      <div class="hero-pills">
+        <button id="trialBtn" class="pill" type="button">⏱️ Time Trial</button>
+        <button class="pill" type="button" onclick="showMapPicker()"><span id="mapBtnEmoji">🌆</span> <span id="mapBtnName">Neon City</span> ›</button>
+        <button id="multiplayerBtn" class="pill pill--mp" type="button" onclick="showMultiplayerMenu()" style="display:none">🎮 Online</button>
+      </div>
+      <button id="adCoins" class="btn-ad hero-ad" type="button" hidden>🎬 Watch ad: +1,000 coins</button>
+    </div>
+
+    <div class="announce">
+      <span class="announce-ico">📢</span>
+      <span><b>Welcome to Apex Velocity!</b><small>Race, drift, boost and fly. Have fun!</small></span>
+    </div>
+
+    <div class="bottom-cards">
+      <button class="fcard fcard--maps" type="button" onclick="showMapPicker()">
+        <span class="fcard-art"><span class="art-1">🏔️</span><span class="art-2">🌲</span><span class="art-3">🛣️</span></span>
+        <span class="fcard-pin">📍</span>
+        <span class="fcard-body"><b>NEW MAPS</b><small>Explore exciting tracks</small></span>
+      </button>
+      <button class="fcard fcard--mp" type="button" onclick="navMultiplayer()">
+        <span class="fcard-art"><span class="art-1">🏎️</span><span class="art-2">🚗</span></span>
+        <span class="fcard-pin">👑</span>
+        <span class="fcard-body"><b>MULTIPLAYER</b><small>Race with friends</small></span>
+      </button>
+      <button class="fcard fcard--reward" type="button" onclick="showDailyRewards()">
+        <span class="fcard-art"><span class="art-1">🏆</span></span>
+        <span class="fcard-pin" id="dailyPin">🎁</span>
+        <span class="fcard-body"><b>DAILY REWARDS</b><small id="dailyCardSub">Claim your rewards</small></span>
+      </button>
+    </div>
+
+    <div class="fastest">Be the <b>Fastest!</b> <span>»</span><em>🏁</em></div>
+  </section>
+
+  <!-- ══ GARAGE VIEW ══ -->
+  <section class="menu-garage" id="menuGarage" style="display:none">
+
+    <div class="garage-header">
+      <button class="back-btn" type="button" onclick="showMainMenu()">‹ Back</button>
+      <h2 class="garage-title">🏎️ GARAGE</h2>
+      <span class="garage-hint">Pick, paint and upgrade your car</span>
+    </div>
+
+    <div class="garage-grid">
+      <!-- LEFT: CAR SELECTOR -->
+      <section id="carPanel" class="g-card">
+        <div class="car-switcher">
+          <button id="prev" class="arrow-btn" type="button" aria-label="Previous car">‹</button>
+          <div class="car-title"><h2 id="carName"></h2><p id="carTag"></p></div>
+          <button id="next" class="arrow-btn" type="button" aria-label="Next car">›</button>
+        </div>
+        <div id="stats"></div>
+        <div class="car-actions">
+          <button id="buyBtn" class="primary w100" type="button"></button>
+          <p id="tdNote" class="note-text">🔑 Test drive unlocked for 1 race</p>
+          <button id="adDrive" class="btn-ad w100" type="button" hidden>🎬 Ad: 1-race test drive</button>
+        </div>
+      </section>
+
+      <div class="garage-center"></div>
+
+      <!-- RIGHT: CUSTOMIZE & UPGRADES -->
+      <section id="shop" class="g-card">
+        <details open>
+          <summary><span>🎨</span> Customize</summary>
+          <div class="color-pickers">
+            <label class="color-pick"><span>🎨 Paint</span><input type="color" id="paint"></label>
+            <label class="color-pick"><span>💡 Neon</span><input type="color" id="neon"></label>
+          </div>
+          <div class="style-btns">
+            <button id="finishBtn" class="style-btn" type="button"></button>
+            <button id="rimBtn" class="style-btn" type="button"></button>
+            <button id="spoilerBtn" class="style-btn" type="button"></button>
+          </div>
+        </details>
+        <details open id="upgradesBox">
+          <summary><span>⚡</span> Upgrades</summary>
+          <div id="upgrades"></div>
+        </details>
+      </section>
+    </div>
+
+    <div class="garage-race-btns">
+      <button class="pill" type="button" onclick="showMapPicker()">🗺️ Track: <b id="garageBtnName">Neon City</b> ›</button>
+      <button class="pill pill--go" type="button" onclick="document.getElementById('raceBtn').click()">▶️ Race now</button>
+    </div>
+  </section>
+
+</main><!-- /#lobby -->
+
+<!-- ══════════════════════════════════════════════
+     HUD
+══════════════════════════════════════════════ -->
 <div id="hud" hidden>
-  <div class="tl panel"><b id="pos"></b><span id="lap"></span><span class="coin">◎ <b id="hcoins"></b></span></div>
-  <div class="tr"><button id="camBtn" aria-label="Change camera">CAM</button><button id="pauseBtn" aria-label="Pause">❚❚</button></div>
+  <div class="hud-tl panel">
+    <b id="pos"></b>
+    <span id="lap"></span>
+    <span class="coin-text">🪙 <b id="hcoins"></b></span>
+  </div>
+  <div class="hud-tr">
+    <button id="camBtn" aria-label="Change camera">🎥</button>
+    <button id="pauseBtn" aria-label="Pause">⏸️</button>
+  </div>
   <canvas id="map" width="180" height="180"></canvas>
   <div class="gauges panel">
-    <div class="speed"><b id="speed">0</b> KM/H</div>
-    <label>RPM<i><b id="rpm"></b></i></label><label>NITRO<i><b id="nitroBar"></b></i></label><label>FLIGHT<i><b id="flyBar"></b></i></label>
+    <div class="speed-display"><b id="speed">0</b> KM/H</div>
+    <label>RPM<i><b id="rpm"></b></i></label>
+    <label>NITRO<i><b id="nitroBar"></b></i></label>
+    <label>FLIGHT<i><b id="flyBar"></b></i></label>
   </div>
 </div>
 <div id="cluster" hidden></div>
+
+<!-- ══════════════════════════════════════════════
+     TOUCH CONTROLS
+══════════════════════════════════════════════ -->
 <div id="touch" hidden>
   <div class="steer">
-    <button data-k="left" aria-label="Turn left">◀</button>
-    <button data-k="right" aria-label="Turn right">▶</button>
+    <button data-k="left" aria-label="Left">◀</button>
+    <button data-k="right" aria-label="Right">▶</button>
   </div>
   <div class="pedals">
-    <button data-k="brake" aria-label="Brake">BRAKE</button>
-    <button data-k="drift" aria-label="Drift" style="background:linear-gradient(135deg,#7c3aed,#a855f7)">DRIFT</button>
-    <button data-k="nitro" aria-label="Nitro boost">N₂O</button>
-    <button data-k="fly" aria-label="Flight mode">FLY</button>
+    <button data-k="brake" aria-label="Brake">🛑</button>
+    <button data-k="drift" aria-label="Drift" class="t-drift">🌀</button>
+    <button data-k="nitro" aria-label="Nitro">🔥</button>
+    <button data-k="fly" aria-label="Fly">🪽</button>
   </div>
 </div>
-<div id="pause" class="modal" hidden><div class="panel">
-  <h2>Paused</h2><button id="resume" class="primary">Resume</button>
-  <button id="adNitro" class="ad" hidden>▶ Watch ad: refill Nitro</button>
-  <button id="restart">Restart</button><button id="quit">Back to garage</button>
-</div></div>
-<button id="podiumSkip" class="podium-btn" hidden>Skip ▶▶</button>
-<button id="podiumContinue" class="podium-btn primary" hidden>Continue ▶</button>
-<div id="results" class="modal" hidden><div class="panel">
-  <h2 id="resTitle"></h2><p id="resSub"></p><p id="resCoins" class="coin"></p>
-  <button id="adDouble" class="ad" hidden>▶ Watch ad: double coins</button>
-  <button id="resLobby" class="primary">Back to garage</button>
-</div></div>
 
+<!-- ══════════════════════════════════════════════
+     PAUSE
+══════════════════════════════════════════════ -->
+<div id="pause" class="modal" hidden>
+  <div class="panel modal-box">
+    <h2>⏸️ Paused</h2>
+    <button id="resume"  class="primary w100">▶️ Resume</button>
+    <button id="adNitro" class="btn-ad w100" hidden>🎬 Ad: Refill Nitro</button>
+    <button id="restart" class="w100">🔄 Restart</button>
+    <button id="quit"    class="w100 btn-danger">🏠 Back to Garage</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     RESULTS
+══════════════════════════════════════════════ -->
+<button id="podiumSkip" class="podium-btn" type="button" hidden>⏭️ Skip</button>
+<button id="podiumContinue" class="podium-btn podium-btn--go" type="button" hidden>Continue ▶</button>
+
+<div id="results" class="modal" hidden>
+  <div class="panel modal-box results-box">
+    <h2 id="resTitle"></h2>
+    <p  id="resSub" class="res-sub"></p>
+    <p  id="resCoins" class="coin-text big"></p>
+    <button id="adDouble" class="btn-ad w100" hidden>🎬 Ad: Double Coins</button>
+    <button id="resLobby" class="primary w100">🏠 Back to Garage</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SCRIPTS
+══════════════════════════════════════════════ -->
 <script src="js/gl.js"></script>
 <script src="js/cars.js"></script>
 <script src="js/world.js"></script>
 <script src="js/services.js"></script>
+<script src="js/post.js"></script>
+<script src="js/driver.js"></script>
 <script src="js/podium.js"></script>
 <script src="js/game.js"></script>
-<!-- Supabase CDN - loaded LAST so it's ready -->
+<script src="js/menu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase-auth.js"></script>
 <script src="js/auth-ui.js"></script>
 <script src="js/multiplayer.js"></script>
 <script src="js/multiplayer-ui.js"></script>
 <script src="js/online.js"></script>
-<script>if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');</script>
+
+<script>
+/* ── MAP PICKER ── */
+const MAP_META = {
+  city:   { emoji:'🌆', name:'Neon City' },
+  desert: { emoji:'🏜️', name:'Desert Canyon' },
+  snow:   { emoji:'❄️', name:'Snow Forest' }
+};
+function showMapPicker(){document.getElementById('mapPicker').style.display='grid';refreshMapCards();}
+function closeMapPicker(){document.getElementById('mapPicker').style.display='none';}
+function selectMap(id){
+  if(typeof changeMap==='function') changeMap(id);
+  refreshMapCards();
+  const m=MAP_META[id]||MAP_META.city;
+  document.getElementById('mapBtnEmoji').textContent=m.emoji;
+  document.getElementById('mapBtnName').textContent=m.name;
+  // Also update garage label
+  const gbn=document.getElementById('garageBtnName');
+  if(gbn) gbn.textContent=m.name;
+  closeMapPicker();
+}
+function refreshMapCards(){
+  const cur=(typeof Save!=='undefined'&&Save.d.map)||'city';
+  document.querySelectorAll('.map-card').forEach(c=>c.classList.toggle('active',c.dataset.map===cur));
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  const cur=(typeof Save!=='undefined'&&Save.d.map)||'city';
+  const m=MAP_META[cur]||MAP_META.city;
+  const mapBtnEmoji = document.getElementById('mapBtnEmoji');
+  const mapBtnName  = document.getElementById('mapBtnName');
+  const garageBtnName = document.getElementById('garageBtnName');
+  if(mapBtnEmoji) mapBtnEmoji.textContent=m.emoji;
+  if(mapBtnName)  mapBtnName.textContent=m.name;
+  if(garageBtnName) garageBtnName.textContent=m.name;
+  refreshMapCards();
+});
+
+/* ── SETTINGS ── */
+function escUi(t){return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function openSettings(){
+  document.getElementById('settingsModal').style.display='grid';
+  refreshSettingsUI();
+}
+function closeSettings(){document.getElementById('settingsModal').style.display='none';}
+function refreshSettingsUI(){
+  if(typeof Save==='undefined') return;
+  document.querySelectorAll('#gfxToggle .toggle-btn').forEach(b=>{
+    b.classList.toggle('active', b.dataset.val===(Save.d.gfx||'high'));
+  });
+  document.querySelectorAll('#muteToggle .toggle-btn').forEach(b=>{
+    b.classList.toggle('active', (b.dataset.val==='on')===!Save.d.muted);
+  });
+  const acc=document.getElementById('settingsAccount');
+  if(typeof currentUser!=='undefined'&&currentUser){
+    acc.innerHTML=`
+      <div class="settings-user">
+        <div class="settings-user-info">
+          <span class="settings-user-name">👤 ${escUi(currentPlayer?.username||'Player')}</span>
+          <span class="settings-user-email">${escUi(currentUser.email)}</span>
+        </div>
+        <button class="btn-red-sm" onclick="signOut();closeSettings()">🚪 Logout</button>
+      </div>`;
+  } else {
+    acc.innerHTML=`<button class="primary w100" onclick="showAuthUI();closeSettings()">🔐 Sign In / Sign Up</button>`;
+  }
+}
+function setGfx(val){
+  if(typeof Save==='undefined') return;
+  Save.d.gfx=val; Save.store();
+  if(typeof renderLobby==='function') renderLobby();
+  refreshSettingsUI();
+}
+function setSoundOn(){
+  if(typeof Sound!=='undefined'){Sound.init();Sound.mute(false);}
+  refreshSettingsUI();
+}
+function setSoundOff(){
+  if(typeof Sound!=='undefined'){Sound.init();Sound.mute(true);}
+  refreshSettingsUI();
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
