@@ -29,7 +29,7 @@ html,body{height:100%;overflow:hidden;background:#04060f;color:#eef2ff;
 #gl,#fx{position:fixed;inset:0;width:100%;height:100dvh;z-index:0}
 #fx{pointer-events:none;z-index:1}
 #slowmo{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;box-shadow:inset 0 0 180px 40px #000c;z-index:2}
-#particles{position:fixed;inset:0;width:100%;height:100dvh;pointer-events:none;z-index:1}
+#particles{display:none}
 
 /* ── GLASS CARD / PANEL ── */
 .g-card,.panel,.dialog{
@@ -99,8 +99,8 @@ select:focus{border-color:var(--cyan)}
 .signin-chip{padding:9px 14px;border-radius:14px;font-weight:800;background:linear-gradient(180deg,#3ddc84,#12a150);border:1px solid #9cf5c455;color:#fff}
 
 /* left menu */
-.menu-col{position:absolute;left:2.4vw;top:17vh;width:clamp(240px,25.5vw,400px);display:flex;flex-direction:column;gap:clamp(5px,1.2vh,11px)}
-.mbtn{display:flex;align-items:center;gap:14px;width:100%;height:var(--mh);padding:0 16px 0 12px;text-align:left;border-radius:15px;position:relative;overflow:hidden;
+.menu-col{position:absolute;left:2.4vw;top:17vh;width:clamp(240px,25.5vw,400px);display:flex;flex-direction:column;gap:clamp(5px,1.2vh,11px);pointer-events:all;z-index:10}
+.mbtn{display:flex;align-items:center;gap:14px;width:100%;height:var(--mh);padding:0 16px 0 12px;text-align:left;border-radius:15px;position:relative;overflow:hidden;pointer-events:all;cursor:pointer;
   background:linear-gradient(180deg,#18224555 0%,#0a1126d9 100%),linear-gradient(90deg,#1b2650cc,#0a1126cc);
   border:1px solid var(--line);box-shadow:0 6px 18px #0007,inset 0 1px 0 #ffffff0f;backdrop-filter:blur(10px)}
 .mbtn::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:3px;background:transparent;transition:background .2s}
