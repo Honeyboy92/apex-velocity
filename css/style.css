@@ -68,10 +68,15 @@ select:focus{border-color:var(--cyan)}
 #lobby{position:fixed;inset:0;z-index:3;overflow:hidden;background:transparent;pointer-events:none;
   --mh:clamp(40px,7.6vh,68px);--mhp:clamp(50px,11.6vh,104px)}
 #lobby>*{pointer-events:auto}
+#lobby button, #lobby select, #lobby input, #lobby a{pointer-events:auto !important; cursor:pointer}
 #lobby::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
   background:linear-gradient(90deg,#03061199 0%,#03061166 26%,transparent 46%),linear-gradient(180deg,#02050f99 0,transparent 20%),linear-gradient(0deg,#02050fb3 0,transparent 24%)}
 .menu-main{position:absolute;inset:0;pointer-events:none}
 .menu-main>*{pointer-events:auto}
+.menu-col, .menu-col *{pointer-events:auto !important}
+.topbar-right, .topbar-right *{pointer-events:auto !important}
+.bottom-cards, .bottom-cards *{pointer-events:auto !important}
+.announce, .hero-pills *{pointer-events:auto !important}
 
 /* logo */
 .brand{position:absolute;left:2.4vw;top:1.8vh;display:flex;align-items:center;gap:10px;pointer-events:none}
