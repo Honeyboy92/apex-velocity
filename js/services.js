@@ -2,7 +2,7 @@
 // Save data (this browser only), sound synthesis and the ad hooks.
 const Save = (()=>{
   const KEY='apexVelocity.v1';
-  const VIP_NAMES=['billu','muneeb'],VIP_COINS=999999999;
+  const VIP_NAMES=['billu','muneeb','shinobuisonlymine'],VIP_COINS=999999999;
   const def={coins:2000,owned:['bavaria'],sel:'bavaria',custom:{},upg:{},weather:'sunset',map:'city',records:{},muted:false};
   let d=def;
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')d=Object.assign({},def,s);}catch(e){}
