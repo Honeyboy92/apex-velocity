@@ -136,6 +136,14 @@
         <a href="privacy.html">🔒 Privacy Policy</a>
       </div>
     </div>
+
+    <div class="settings-section">
+      <div class="settings-label">App</div>
+      <div class="settings-row" style="justify-content:space-between">
+        <span>🔄 Version 1.0.0</span>
+        <button class="toggle-btn active" onclick="checkUpdate()" style="padding:6px 16px">Check Update</button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -491,6 +499,29 @@ function setSoundOn(){
 function setSoundOff(){
   if(typeof Sound!=='undefined'){Sound.init();Sound.mute(true);}
   refreshSettingsUI();
+}
+
+// ── UPDATE CHECK ──
+function checkUpdate() {
+  // Desktop app
+  if (window.electronAPI && window.electronAPI.checkForUpdates) {
+    window.electronAPI.checkForUpdates();
+    return;
+  }
+  // Browser - check version.json
+  fetch('https://raw.githubusercontent.com/Honeyboy92/apex-velocity/main/version.json')
+    .then(r => r.json())
+    .then(info => {
+      const current = '1.0.0';
+      if (info.version && info.version !== current) {
+        if (confirm(`🚀 Update v${info.version} available!\n\nWhat's new:\n${info.notes}\n\nOpen download page?`)) {
+          window.open(info.download || 'https://github.com/Honeyboy92/apex-velocity/releases/latest', '_blank');
+        }
+      } else {
+        alert('✅ You are on the latest version (v' + current + ')');
+      }
+    })
+    .catch(() => alert('❌ Could not check for updates. Check your internet.'));
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');</script>
