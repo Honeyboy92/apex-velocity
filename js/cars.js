@@ -37,20 +37,20 @@ function spline(sec,n){const out=[],m=sec.length-1;
   for(let i=0;i<=n;i++){const t=i/n*m,j=Math.min(m-1,Math.floor(t)),u=t-j,p=k=>sec[clamp(j+k,0,m)],a=p(-1),b=p(0),c=p(1),d=p(2);
     out.push(b.map((_,q)=>.5*(2*b[q]+(c[q]-a[q])*u+(2*a[q]-5*b[q]+4*c[q]-d[q])*u*u+(3*b[q]-a[q]-3*c[q]+d[q])*u*u*u)));}
   return out;}
-function surface(mesh,grid,color){ // grid[i][k] = point; smooth normals
+function surface(mesh,grid,color,windows){ // grid[i][k] = point; smooth normals
   const ni=grid.length,nk=grid[0].length,N=grid.map((r,i)=>r.map((p,k)=>{
     const u=V.sub(grid[Math.min(ni-1,i+1)][k],grid[Math.max(0,i-1)][k]),v=V.sub(r[Math.min(nk-1,k+1)],r[Math.max(0,k-1)]);
     let n=V.cross(u,v);if(Math.hypot(...n)<1e-6)n=[0,1,0];n=V.norm(n);
     return n;})); // one consistent winding; the shader turns normals to face the camera
-  for(let i=0;i<ni-1;i++)for(let k=0;k<nk-1;k++){const [c,m]=color(i,k);
-    for(const [x,y] of [[i,k],[i+1,k],[i+1,k+1],[i,k],[i+1,k+1],[i,k+1]])mesh.v(grid[x][y],N[x][y],c,m);}
+  for(let i=0;i<ni-1;i++)for(let k=0;k<nk-1;k++){const [c,m]=color(i,k);if(m===11)continue;
+    for(const [x,y] of [[i,k],[i+1,k],[i+1,k+1],[i,k],[i+1,k+1],[i,k+1 ]])(windows && m===3?windows:mesh).v(grid[x][y],N[x][y],c,m);}
 }
 const mirrorRing=half=>[...half,...half.slice(0,-1).reverse().map(p=>[-p[0],p[1],p[2]])];
 
 function buildCar(gl,spec,opt={}){
   const s=spec.s,L=s.len/2,W=s.w/2,white=[1,1,1],black=[.02,.02,.025],glass=[.04,.06,.09];
   const wz=[L*.63,-L*.62],AR=.47;
-  const body=new Mesh();
+  const body=new Mesh(),stopLamp=new Mesh(),reverseLamp=new Mesh(),caliper=new Mesh();
   const sec=spline([[-L,W*.84,.46,s.deck*.90,W*.68],[-L*.9,W*.95,.34,s.deck*.99,W*.80],[-L*.6,W,.24,s.deck,W*.82],[-L*.25,W*.93,.24,s.deck*.95,W*.76],
     [L*.1,W*.90,.24,s.hood*1.03,W*.74],[L*.45,W*.97,.24,s.hood,W*.70],[L*.72,W*.98,.25,(s.hood+s.nose)/2+.03,W*.66],[L*.92,W*.91,.27,s.nose+.03,W*.60],[L,W*s.tip*.93,.33,s.nose-.07,W*.46]],64);
   const shell=sec.map(([z,w,y0,y1,wt])=>{
@@ -58,7 +58,11 @@ function buildCar(gl,spec,opt={}){
     w*=1+bulge*.035;const h=y1-y0,top=Math.max(y1,arch+.09,(s.hood+.15)*bulge),lift=y=>Math.max(y,arch);
     return mirrorRing([[0,y0,z],[w*.55,y0,z],[w*.90,lift(y0+.02),z],[w*.985,lift(y0+h*.22),z],[w,lift(y0+h*.55),z],
       [w*.975,Math.max(lift(y0+h*.8),arch+.03),z],[w*.91,top-.035,z],[wt,top,z],[wt*.55,y1+.012,z],[0,y1+.03,z]]);});
-  surface(body,shell,(i,k)=>{const j=Math.min(k,17-k);return j<2?[black,0]:[white,1];});
+  // Open the cabin beneath the greenhouse instead of painting over the occupants.
+  surface(body,shell,(i,k)=>{
+    const j=Math.min(k,17-k),z=shell[i][0][2];
+    return j<2?[black,0]:j>=7 && z>s.cabR-.24 && z<s.cabF+.32?[black,11]:[white,1];
+  });
   for(const i of [0,shell.length-1]){const r=shell[i],c=[0,(r[0][1]+r[9][1])/2,r[0][2]];
     for(let k=0;k<r.length-1;k++)body.tri(c,r[k],r[k+1],k>3&&k<14?white:black,k>3&&k<14?1:0);}
   // cabin: glass all round, painted roof and pillars
@@ -66,7 +70,8 @@ function buildCar(gl,spec,opt={}){
   const cab=spline([[cr-.75,W*.62,s.deck-.04,s.deck,W*.40],[cr-.1,W*.74,s.deck-.08,R0-.17,W*.47],[cr+.4,W*.77,s.deck-.1,R0-.03,W*.51],
     [mid+.15,W*.78,s.hood-.08,R0+.02,W*.53],[cf-.3,W*.77,s.hood-.08,R0-.07,W*.52],[cf+.2,W*.75,s.hood-.08,(R0+s.hood)/2-.03,W*.56],[cf+.68,W*.68,s.hood-.1,s.hood,W*.58]],40);
   const green=cab.map(([z,w,y0,y1,wt])=>mirrorRing([[w,y0,z],[w*.95,y0+(y1-y0)*.45,z],[wt*1.08,y1-.07,z],[wt,y1-.018,z],[wt*.6,y1+.008,z],[0,y1+.02,z]]));
-  surface(body,green,(i,k)=>{const j=Math.min(k,9-k),roof=j>=3&&i>10&&i<28,pillar=(j===2&&i>8&&i<31)||(j<2&&i>18&&i<21);return roof||pillar?[white,1]:[glass,3];});
+  const windows=new Mesh();
+  surface(body,green,(i,k)=>{const j=Math.min(k,9-k),roof=j>=3&&i>10&&i<28,pillar=(j===2&&i>8&&i<31)||(j<2&&i>18&&i<21);return roof||pillar?[white,1]:[glass,3];},windows);
   const mirrors = [new Mesh(),new Mesh()];
   // ---- fine detail, laid on the body surface ----
   const zs=shell.map(r=>r[0][2]);
@@ -117,7 +122,13 @@ function buildCar(gl,spec,opt={}){
     const hx=k*W*.58,hz=L-.03,hy=s.nose+.035;
     body.quad([hx-.2,hy-.05,hz+.01],[hx+.2,hy-.03,hz-.04],[hx+.18,hy+.045,hz-.09],[hx-.18,hy+.03,hz-.05],[.93,.96,1],2);
     body.box(k*W*.52,s.deck*.90-.14,-L-.02,W*.42,.05,.04,[1,.08,.05],2);
-    body.cylX(k*W*.3,.38,-L-.03,.1,.05,[.7,.72,.76],5,16);body.cylX(k*W*.3,.38,-L-.035,.065,.06,black,0,16);
+    body.part('sleeve',(x,y,z)=>[k*W*.3+x,.36+y,-L-.05+z],[.71,.74,.78],5);
+    body.box(k*W*.3,.36,-L-.02,.114,.114,.01,black);
+    for(let j=0;j<5;j++){
+      stopLamp.box(k*W*(.43+.067*j),s.deck*.9-.078,-L-.053,.052,.093,.022,[1,.015,.004],2);
+      body.box(hx+(j-2)*.052,s.nose-.018,L+.024,.039,.023,.022,[.72,.9,1],2);
+    }
+    reverseLamp.box(k*W*.29,.55,-L-.05,.13,.046,.03,[1,1,.96],2);
     const mirror=mirrors[k>0?1:0];mirror.box(k*(W*.82),s.hood+.1,cf+.2,.52,.06,.09,black);mirror.box(k*(W+.06),s.hood+.14,cf+.22,.2,.11,.13,white,1);
   }
   if(spec.id==='veloce'||spec.id==='marinelli'||spec.id==='aquila') for(let i=0;i<5;i++) body.box(0,s.deck+.035,-L*.52-i*.14,W*.75,.02,.06,black);
@@ -130,11 +141,11 @@ function buildCar(gl,spec,opt={}){
   const wheel=new Mesh(),rim=[.78,.8,.85],style=opt.rim||0;
   const prof=[[-.15,.27],[-.175,.31],[-.17,.355],[-.12,.385],[.12,.385],[.17,.355],[.175,.31],[.15,.27]],SEG=32;
   surfaceRev(wheel,prof,SEG,[.018,.018,.022]);
-  wheel.cylX(0,0,0,.17,.09,[.4,.41,.44],5,24);
+  wheel.cylX(0,0,0,.07,.21,[.4,.41,.44],5,24);
   for(const k of [-1,1]){
-    const x=k*.14;wheel.cylX(x-k*.04,0,0,.268,.01,[.05,.05,.06],0,32);
+    const x=k*.14;wheel.part('disc',(u,v,w)=>[k*.087+w,v*1.27,u*1.27],[.42,.43,.46],5);
     for(let i=0;i<SEG;i++){const a=i/SEG*6.2832,b=(i+1)/SEG*6.2832,p=(r,t)=>[x+k*.035,Math.sin(t)*r,Math.cos(t)*r];wheel.quad(p(.24,a),p(.272,a),p(.272,b),p(.24,b),rim,5);}
-    wheel.box(x-k*.03,.11,-.1,.04,.12,.09,[.85,.08,.05],0);
+    caliper.box(x-k*.03,.04,-.175,.04,.143,.062,[.85,.08,.05],0);
     const n=[5,10,14][style],t=[.06,.026,.032][style],tw=style===2?.6:.08;
     for(let i=0;i<n;i++){const a=i/n*6.2832,p=(r,q,d)=>[x+k*(.01+r*.1),Math.sin(q)*r+Math.cos(q)*d,Math.cos(q)*r-Math.sin(q)*d];
       for(const off of style===0?[-.05,.05]:[0])wheel.quad(p(.05,a+off*2,t/2),p(.25,a+off+tw,t/2),p(.25,a+off+tw,-t/2),p(.05,a+off*2,-t/2),rim,5);}
@@ -148,7 +159,11 @@ function buildCar(gl,spec,opt={}){
     for(let i=0;i<14;i++){const a=i/14*6.2832;wheel.cylX(k*.047,Math.sin(a)*.135,Math.cos(a)*.135,.012,.006,[.03,.03,.035],0,6);}
   }
   const glow=new Mesh(),g=hex(opt.neon||'#22d3ee');
-  for(let i=0;i<3;i++){const e=.86+i*.13,y=.035+i*.002;glow.quad([-W*e,y,-L*e],[W*e,y,-L*e],[W*e,y,L*e],[-W*e,y,L*e],g,6);}
+  for(let i=0;i<32;i++){
+    const point=a=>[W*1.41*Math.cos(a),.049,L*1.26*Math.sin(a)];
+    glow.v([0,.049,0],[0,1,0],g.map(c=>c*2.1),6);
+    for(const j of [i,i+1])glow.v(point(j*Math.PI/16),[0,1,0],[0,0,0],6);
+  }
   const shadow=new Mesh();
   for(let i=0;i<4;i++){const e=1.14-i*.09,y=.014+i*.002,oct=[[-.75,-1],[.75,-1],[1,-.82],[1,.82],[.75,1],[-.75,1],[-1,.82],[-1,-.82]].map(([x,z])=>[x*W*e,y,z*L*e]);
     for(let k=0;k<8;k++)shadow.tri([0,y,0],oct[k],oct[(k+1)%8],[0,0,0],0);}
@@ -163,7 +178,7 @@ function buildCar(gl,spec,opt={}){
     const z=.21*Math.sin(j*3.8);
     scrape.box(W+.005,.41+j*.025,z,.014,.012,.45+.13*j,j%2?black:[.54,.55,.57],5);
   }
-  return {left:mirrors[0].build(gl),right:mirrors[1].build(gl),scrape:scrape.build(gl),body:body.build(gl),wheel:wheel.build(gl),glow:glow.build(gl),wing:wing.build(gl),shadow:shadow.build(gl),spec,wz,wx:W-.11};
+  return {windows:windows.build(gl),caliper:caliper.build(gl),stop:stopLamp.build(gl),reverse:reverseLamp.build(gl),left:mirrors[0].build(gl),right:mirrors[1].build(gl),scrape:scrape.build(gl),body:body.build(gl),wheel:wheel.build(gl),glow:glow.build(gl),wing:wing.build(gl),shadow:shadow.build(gl),spec,wz,wx:W-.11};
 }
 function surfaceRev(mesh,prof,seg,col){ // lathe around the wheel axle
   for(let i=0;i<seg;i++)for(let j=0;j<prof.length-1;j++){
@@ -171,7 +186,7 @@ function surfaceRev(mesh,prof,seg,col){ // lathe around the wheel axle
     const N=(a,q)=>{const t=a/seg*6.2832,A=prof[Math.max(0,q-1)],B=prof[Math.min(prof.length-1,q+1)];return V.norm([-(B[1]-A[1]),(B[0]-A[0])*Math.sin(t),(B[0]-A[0])*Math.cos(t)]);};
     for(const [a,q] of [[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]])mesh.v(P(a,q),N(a,q),col,0);}
 }
-function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing','shadow','left','right','scrape']){gl.deleteBuffer(c[k].buf);gl.deleteVertexArray(c[k].vao);}}
+function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing','shadow','left','right','scrape','windows','caliper','stop','reverse']){gl.deleteBuffer(c[k].buf);gl.deleteVertexArray(c[k].vao);}}
 
 // st: {pos:[x,y,z], h, pitch, roll, spin, steer, paint, finish, wing, neonOn, mirror, squat}
 function drawCar(R,car,st){
@@ -188,12 +203,23 @@ function drawCar(R,car,st){
   R.draw(car.body,base,st.paint,st.finish);
   if(left<.55)R.draw(car.left,base,st.paint,st.finish);
   if(right<.55)R.draw(car.right,base,st.paint,st.finish);
+  if(st.brake)R.draw(car.stop,base);
+  if(st.reverse)R.draw(car.reverse,base);
+  if(st.pilot && !st.mirror){
+    const dims=car.spec.s;
+    const inner=M.mul(base,M.trs([0,dims.roof-1.38,(dims.cabF+dims.cabR)*.39+.086]));
+    Driver.drive(R,st.pilot,inner,cockpit,st,false);
+  }
+  if(st.pilot&&!st.mirror){R.blend(true,false,.45);R.gl.depthMask(false);}
+  R.draw(car.windows,base);
+  if(st.pilot&&!st.mirror){R.gl.depthMask(true);R.blend(false);}
   let hubs=base;
   if(st.road!=null){
     hubs=M.trs([st.pos[0],st.pos[1]+(st.pos[1]>0?-.05:st.road),st.pos[2]],st.h,st.pos[1]>0?st.pitch:0,st.pos[1]>0?st.roll:0);
     if(st.mirror)hubs=M.mul(M.trs([0,0,0],0,0,0,[1,-1,1]),hubs);
   }
   for(let i=0;i<4;i++){const front=i<2,x=(i%2?1:-1)*car.wx;
+    if(!st.far && !st.mirror)R.draw(car.caliper,M.mul(hubs,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0)));
     R.draw(car.wheel,M.mul(hubs,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0,front?(st.spin||0):(st.spinR!==undefined?st.spinR:(st.spin||0)),0)));}
   if(st.wing>.02) R.draw(car.wing,M.mul(base,M.trs([0,car.spec.s.deck-.12,-.5],0,0,0,[st.wing,1,1])));
 }

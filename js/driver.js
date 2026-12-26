@@ -103,6 +103,9 @@ const Driver = (() => {
         ell(m, s * .037, .118, .127, .0085, .0085, .005, o.eye || [.20, .13, .08], 0, 4, 8);
         ell(m, s * .037, .118, .1305, .0036, .0036, .002, [.02, .02, .03], 0, 3, 6);
         m.box(s * .038, .146 + (s > 0 ? 0 : 0), .119, .042, .0075, .012, dk(hair, .8));
+        ell(m,s*.036,.121,.134,.0018,.0019,.0016,[1,1,1],2,3,5);
+        ell(m,s*.046,.098,.114,.025,.005,.006,dk(skin,.89),0,4,10);
+        ell(m,s*.094,.109,.005,.008,.018,.013,dk(skin,.68),0,5,10);
         ell(m, s * .092, .105, .0, .008, .026, .018, mix(skin, [.8, .45, .4], .12), 0, 4, 8);
       }
       ell(m, 0, .088, .133, .012, .024, .017, dk(skin, .94), 0, 5, 8);
@@ -170,6 +173,12 @@ const Driver = (() => {
       loft(m, [{ y: -.095, rx: .11, rz: .13 }, { y: -.045, rx: .135, rz: .155 }, { y: .03, rx: .145, rz: .168 }, { y: .10, rx: .138, rz: .158 }, { y: .16, rx: .11, rz: .128 }, { y: .205, rx: .062, rz: .078 }, { y: .222, rx: .012, rz: .02 }],
         22, (k, t) => (Math.abs(Math.cos(t)) < .07 && k >= 2) ? [1, 1, 1] : sh, 5);
       ell(m, 0, .04, .105, .103, .047, .075, [.05, .07, .14], 3, 5, 14);      // visor
+      for(const k of [-1,1]){
+        m.cylX(k*.141,.043,.014,.035,.012,[.22,.24,.27],5,16);
+        m.cylX(k*.149,.043,.014,.018,.012,[.05,.06,.07],0,12);
+        for(let j=0;j<3;j++)m.box(k*(.038+j*.017),.138,.115-j*.006,.01,.023,.026,[.05,.05,.05]);
+      }
+      for(let i=-2;i<=2;i++)m.box(i*.012,-.075,.17,.007,.025,.008,[.18,.19,.2],5);
       m.box(0, -.075, .15, .08, .035, .04, [.1, .1, .12]);                     // chin vent
     });
     return m.build(gl);
@@ -178,12 +187,18 @@ const Driver = (() => {
   /* ---------- public API ---------- */
   function build(o) {
     o = Object.assign({ suit: [.8, .1, .1], accent: [1, 1, 1], skin: [.9, .72, .6], hair: [.1, .08, .07], hairStyle: 0 }, o);
-    return { o, torso: buildTorso(o).build(gl), head: buildHead(o).build(gl), arm: buildArm(o), leg: buildLeg(o), helmet: o.noHelmet ? null : buildHelmet(o) };
+    const glove=mkmesh(m=>{
+      ell(m,0,0,0,.046,.059,.043,o.suit,0,6,12);
+      for(let i=0;i<4;i++)ell(m,-.021,(i-1.5)*.022,.024,.036,.012,.017,o.accent,0,4,8);
+      ell(m,-.033,.029,-.01,.022,.03,.024,o.accent);
+      m.box(.006,0,-.042,.04,.014,.005,o.accent);
+    }).build(gl);
+    return { o, glove, torso: buildTorso(o).build(gl), head: buildHead(o).build(gl), arm: buildArm(o), leg: buildLeg(o), helmet: o.noHelmet ? null : buildHelmet(o) };
   }
   function free(gl_, P) {
     if (!P) return;
     const kill = x => { if (x && x.buf) { gl_.deleteBuffer(x.buf); gl_.deleteVertexArray(x.vao); } };
-    kill(P.torso); kill(P.head); kill(P.arm.up); kill(P.arm.fore); kill(P.leg.thigh); kill(P.leg.shin); kill(P.helmet);
+    kill(P.glove); kill(P.torso); kill(P.head); kill(P.arm.up); kill(P.arm.fore); kill(P.leg.thigh); kill(P.leg.shin); kill(P.helmet);
   }
 
   // Resolve a pose into the full joint set (adds natural elbow / knee bends when they are not given)
@@ -254,5 +269,39 @@ const Driver = (() => {
     };
   }
 
-  return { build, free, draw, hand, helmetMatrix, drawHelmet, idle, frames, HIP };
+  // A two-link reach solve keeps knuckles on the rim while the torso moves.
+  function drive(R,P,base,cab,st,first){
+    const angle=(st.steer||0)*1.52, lean=clamp(-(st.ax||0)*.004+(st.hit||0)*.15,-.09,.16);
+    const shift=clamp(-(st.ay||0)*.002,-.05,.05);
+    const rim=M.trs([.38,.9,.325],0,-.28,angle);
+    const draw=(part,m)=>R.draw(part,M.mul(base,m));
+    draw(first?cab.dash:cab.inner,M.id());
+    draw(cab.wheel,rim);
+    if(!first){
+      draw(P.torso,M.trs([.38+shift,.432,-.25],0,lean-.115,0,[.89,1,.95]));
+      draw(P.helmet,M.trs([.38+shift,1.117,-.31+lean*.65],-angle*.19,lean,shift,[.88,.91,.9]));
+    }
+    const segment=(part,a,b,len)=>{
+      const d=V.sub(b,a),l=Math.hypot(...d),y=V.norm(V.sub(a,b));
+      const x=V.norm(V.cross(y,[0,0,1])),z=V.cross(x,y);
+      draw(part,new Float32Array([...x,0,...y.map(v=>v*l/len),0,...z,0,...a,1]));
+    };
+    for(const k of [-1,1]){
+      const hand=[0,1,2].map(i=>rim[i]*k*.184+rim[4+i]*.025+rim[12+i]);
+      const sh=[.38+shift+k*.199,.949,-.305+lean*.53];
+      const dir=V.norm(V.sub(hand,sh)),down=[k*.46,-1,0];
+      const perpendicular=V.norm(V.sub(down,dir.map(x=>x*V.dot(dir,down))));
+      const bend=Math.sqrt(Math.max(.001,.345**2-V.dot(V.sub(hand,sh),V.sub(hand,sh))*.25));
+      const elbow=V.lerp(sh,hand,.5).map((x,i)=>x+perpendicular[i]*bend);
+      if(!first)segment(P.arm.up,sh,elbow,.30);
+      segment(P.arm.fore,elbow,hand,.34);
+      draw(P.glove,M.mul(rim,M.trs([k*.184,.025,-.012],0,0,0,[k,1,1])));
+      if(!first){
+        const knee=[.38+k*.115,.54,.17];
+        segment(P.leg.thigh,[.38+k*.09,.44,-.23],knee,.42);
+        segment(P.leg.shin,knee,[.38+k*.13,.23,.52],.44);
+      }
+    }
+  }
+  return { drive, build, free, draw, hand, helmetMatrix, drawHelmet, idle, frames, HIP };
 })();

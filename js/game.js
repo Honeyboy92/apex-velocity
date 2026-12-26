@@ -141,6 +141,11 @@ addEventListener('keydown',e=>{
   if(state==='lobby'){if(e.code==='ArrowLeft')switchCar(-1);if(e.code==='ArrowRight')switchCar(1);return;}
   if(state==='podium'){if(e.code==='Space'||e.code==='Escape')Podium.skip();if(e.code==='Enter'&&!$('podiumContinue').hidden)Podium.end(false);return;}
   if(state!=='race')return;
+  if(e.code==='KeyZ'||e.code==='KeyX'){
+    const side=e.code==='KeyZ'?-1:1;
+    race.indicator=race.indicator===side?0:side;
+    toast(race.indicator?(side<0?'LEFT SIGNAL':'RIGHT SIGNAL'):'SIGNALS OFF');
+  }
   if(e.code==='KeyC')nextCam();if(e.code==='KeyF')tryFlight(false);if(e.code==='KeyR')resetCar();
   if(e.code==='Escape'||e.code==='KeyP')setPause($('pause').hidden);
 });
@@ -217,7 +222,7 @@ function updatePlayerClassic(dt){
   p.wing+=((r.flight?1:0)-p.wing)*Math.min(1,dt*5);p.squat*=Math.exp(-6*dt);
   // track limits
   const n=nearest(p.x,p.z,p.idx);p.idx=n.i;p.lat=n.lat;
-  const lim=p.y>2.5?22:HALF-1.05;
+  const lim=(p.y>2.5?22:HALF-1.05)+railAt(n.i,Math.sign(n.lat))-BAR_LAT;
   if(Math.abs(n.lat)>lim){const tp=TRACK.pts[n.i],over=n.lat-Math.sign(n.lat)*lim;
     p.x+=tp.tz*over;p.z-=tp.tx*over;
     let dh=tp.h-p.h;dh=Math.atan2(Math.sin(dh),Math.cos(dh));if(Math.abs(dh)>1.57)dh+=dh>0?-3.1416:3.1416;
@@ -245,9 +250,10 @@ const physMode=()=>(race&&race.physOverride)||(Save.d.physics==='classic'?'class
 const assistLevel=()=>{const a=Save.d.assist;return a==null?(isTouch?.9:.7):a;};
 const SURF_CUR={name:'',mu:1,rr:.013,dust:null,key:'road'};
 const SURF_KEY={road:0,dirt:1,sand:2,grass:3,snow:4};
-function surfaceUnder(lat){                                   // road (dry or wet) or the map's run-off material
-  const k=surfaceKind(lat);
-  if(k==='road'){const w=clamp((WEATHER[Save.d.weather]||{}).wet||0,0,1),A=Phys.SURF.asphalt,W=Phys.SURF.wet;
+const weatherIntensity=t=>.79+.21*Math.cos(t*.083);
+function surfaceUnder(lat,i){                                   // road (dry or wet) or the map's run-off material
+  const k=surfaceKind(lat,i);
+  if(k==='road'){const w=clamp((WEATHER[Save.d.weather]?.wet||0)*weatherIntensity(race.t),0,1),A=Phys.SURF.asphalt,W=Phys.SURF.wet;
     SURF_CUR.name=w>.5?W.name:A.name;SURF_CUR.mu=lerp(A.mu,W.mu,w);SURF_CUR.rr=lerp(A.rr,W.rr,w);SURF_CUR.dust=null;SURF_CUR.key='road';return SURF_CUR;}
   const S=Phys.SURF[k];SURF_CUR.name=S.name;SURF_CUR.mu=S.mu;SURF_CUR.rr=S.rr;SURF_CUR.dust=S.dust;SURF_CUR.key=k;return SURF_CUR;
 }
@@ -270,14 +276,20 @@ function updatePlayerSim(dt){
   r.boosting=boosting;
   if(boosting)r.nitro=Math.max(0,r.nitro-dt*.28/st.nitro);
   s.u=p.vf;s.v=-p.vl;                                                         // pads, collisions and the ramp code edit vf / vl, so read them back in
-  const surf=lab?r.surfFn(p):surfaceUnder(p.lat);
+  if(!lab && p.y<.12 && !r.flight){
+    const grade=TRACK.relief*(.006*Math.sin(p.z*.006));
+    const gravity=9.81*grade*dt;
+    if(Math.abs(s.u)>.4||gas)s.u-=gravity*Math.cos(p.h);
+    if(Math.abs(s.u)>.4)s.v+=gravity*Math.sin(p.h);
+  }
+  const surf=lab?r.surfFn(p):surfaceUnder(p.lat,p.idx);
   const inp={throttle:gas,brake:brake,steer:sIn,handbrake:hbKey,boost:boosting};
   const air=p.y>.12||r.flight;
   if(air)Phys.stepAir(s,c,inp,{flight:r.flight},dt);
   else Phys.step(s,c,inp,{
     abs:Save.d.abs,tc:Save.d.tc,stability:Save.d.stability,
-    wet:lab ? Number(surf.name===Phys.SURF.wet.name) : WEATHER[Save.d.weather]?.wet,
-    kerb:!lab && Math.abs(Math.abs(p.lat)-HALF)<.42,
+    wet:lab ? Number(surf.name===Phys.SURF.wet.name) : (WEATHER[Save.d.weather]?.wet||0)*weatherIntensity(r.t),
+    kerb:!lab && !onBranch(p.idx,p.lat) && Math.abs(Math.abs(p.lat)-HALF)<.42,
     assist:r.assistOverride!=null?r.assistOverride:assistLevel(),touch:isTouch,surf,rollStyle:Save.d.rollStyle||'arcade'},dt);
   p.h+=s.r*dt;
   const sn=Math.sin(p.h),cs=Math.cos(p.h);
@@ -303,8 +315,8 @@ function updatePlayerSim(dt){
   if(lab){Lab.constrain(p);if(!r.flight&&p.y<=0)p.y=0;}
   else{
     const n=nearest(p.x,p.z,p.idx);p.idx=n.i;p.lat=n.lat;const tp=TRACK.pts[n.i];
-    const lim=BAR_LAT-1.05;
-    if(p.y>2.5){if(Math.abs(n.lat)>28){const over=n.lat-Math.sign(n.lat)*28;p.x+=tp.tz*over;p.z-=tp.tx*over;p.vl*=.5;}}
+    const lim=railAt(n.i,Math.sign(n.lat))-1.05;
+    if(p.y>2.5){if(Math.abs(n.lat)>lim+13){const over=n.lat-Math.sign(n.lat)*(lim+13);p.x+=tp.tz*over;p.z-=tp.tx*over;p.vl*=.5;}}
     else if(Math.abs(n.lat)>lim)barrierHit(dt,n,tp,lim);
     r.railTouch=Math.max(0,(r.railTouch||0)-dt);
     let dd=n.i*TRACK.step+n.along-(((p.dist%TRACK.len)+TRACK.len)%TRACK.len);
@@ -383,7 +395,7 @@ function updateOthers(dt){
     let lane=a.line;
     for(const t of r.traffic){let g=(((t.dist-a.dist)%TRACK.len)+TRACK.len)%TRACK.len;if(g<32&&Math.abs(t.lat-lane)<2.6)lane=t.lat+(t.lat>0?-4.2:4.2);}
     a.lat+=clamp(lane-a.lat,-7*dt,7*dt);
-    a.vf+=clamp(target-a.vf,-28*dt,10*dt);a.dist+=a.vf*dt;
+    a.brake=target<a.vf-2;a.vf+=clamp(target-a.vf,-28*dt,10*dt);a.dist+=a.vf*dt;
     const q=trackAt(a.dist,a.lat);a.steer=clamp(-TRACK.pts[i].curve*2,-1,1);a.roll=lerp(a.roll,a.steer*clamp(a.vf/50,0,1)*.08,dt*5);a.x=q.x;a.z=q.z;a.h=q.h;a.spin+=a.vf*dt/.38;
   }
   for(const t of r.traffic){
@@ -464,7 +476,7 @@ function finish(){
 function completeRace(r){
   if(race!==r||r.completed)return;r.completed=true;
   let prize=0,title,sub,final=null;
-  const time=r.finT,key='trial-'+(Save.d.map==='city'?'':Save.d.map+'-')+r.spec.id;
+  const time=r.finT,key='trial-v10-'+(Save.d.map==='city'?'':Save.d.map+'-')+r.spec.id;
   if(r.mode==='race'||r.mode==='online'){
     final=r.final||standingsOf(r);r.final=final;
     r.place=final.findIndex(x=>x.isPlayer)+1;
@@ -537,7 +549,7 @@ function drawLobby(dt){
   const vp=M.mul([1,0,0,0,0,1,0,0,0,0,1,0,homeShift[0],homeShift[1],0,1],M.mul(M.persp(.74,asp,.1,200),M.look(eye,[0,asp<1?-.2:.3,0])));
   post.begin(high());gl.viewport(0,0,R.canvas.width,R.canvas.height);gl.clearColor(.025,.028,.05,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   R.begin(vp,eye,env);
-  const cu=Save.custom(car().id),stc={pos:[0,0,(1-e)*-6],h:0,paint:hex(cu.color),finish:cu.finish,spin:(1-e)*14};
+  const cu=Save.custom(car().id),stc={pilot:home?getLobbyDriver(cu):null,pos:[0,0,(1-e)*-6],h:0,paint:hex(cu.color),finish:cu.finish,spin:(1-e)*14};
   drawCar(R,lobbyCar,{...stc,mirror:true});
   R.blend(true,false);R.draw(room.floor);R.blend(false);
   R.draw(room.room);
@@ -577,11 +589,15 @@ function camera(dt){
   r.shake*=Math.exp(-5*dt);
   const sh=r.shake+(r.boosting?.025:0);
   eye=[eye[0]+(Math.random()-.5)*sh*.4,eye[1]+(Math.random()-.5)*sh*.4,eye[2]];
+  if(r.mode!=='lab'){eye[1]+=terrainY(eye[2]);tgt[1]+=terrainY(tgt[2]);}
   return {eye,tgt,fov};
 }
 function drawScene(vp,eye,env,opt){
   const r=race,p=r.player;R.begin(vp,eye,env);
-  const all=[p,...r.ai,...r.traffic,...r.remotes.filter(a=>!a.gone)],st=(c,extra)=>({pos:[c.x,c.y,c.z],h:c.h,paint:c.paint,finish:c.finish,spin:c.spin,steer:c.steer,wing:c.wing,squat:c.squat,roll:c.roll,pitch:c.pitch,spinR:c.spinR,road:c.ph?.road,leftHit:c.leftHit,rightHit:c.rightHit,...extra});
+  const all=[p,...r.ai,...r.traffic,...r.remotes.filter(a=>!a.gone)],st=(c,extra)=>({pos:[c.x,c.y,c.z],h:c.h,paint:c.paint,finish:c.finish,spin:c.spin,steer:c.steer,wing:c.wing,squat:c.squat,roll:c.roll,pitch:c.pitch,spinR:c.spinR,road:c.ph?.road,leftHit:c.leftHit,rightHit:c.rightHit,
+    brake:c.brake||c.ph?.brk>.08,reverse:c.vf<-.5,ax:c.ph?.ax,ay:c.ph?.ay,hit:c===p?r.shake:0,
+    far:(c.x-eye[0])**2+(c.z-eye[2])**2>45**2,
+    pilot:!extra?.mirror && (c===p||(c.x-eye[0])**2+(c.z-eye[2])**2<32**2)?getLobbyDriver(Save.custom(r.spec.id)):null,...extra});
   const vis=all.filter(c=>(c.x-eye[0])**2+(c.z-eye[2])**2<220*220&&!(c===p&&opt.hideSelf));
   if(r.mode==='lab'){const L=Lab.mesh;R.draw(L.ground);R.draw(L.patches);R.draw(L.lines);FX.marksDraw(R,gl);
     if(!opt.hideSelf)drawCar(R,p.model,st(p));R.blend(true,true);gl.depthMask(false);R.draw(p.model.glow,M.trs([p.x,0,p.z],p.h));gl.depthMask(true);R.blend(false);FX.draw(R,gl);return;}
@@ -595,6 +611,17 @@ function drawScene(vp,eye,env,opt){
   gl.depthMask(true);R.blend(false);
   const pts=[];const dot=(x,y,z,c,a,s)=>pts.push(x,y,z,c[0],c[1],c[2],a,s);
   const local=(c,f,u,s)=>{const fx=Math.sin(c.h),fz=Math.cos(c.h);return [c.x+fx*f-fz*s,c.y+u,c.z+fz*f+fx*s];};
+  if(r.indicator && !opt.hideSelf && Math.sin(clock*8)>0){
+    const shape=r.spec.s;
+    for(const end of [-1,1])dot(...local(p,end*(shape.len*.5+.091),
+      end<0?shape.deck*.9-.13:shape.nose,r.indicator*shape.w*.35),[1,.37,.02],1,.49);
+  }
+  if(!opt.hideSelf && p.ph.thr>.18 && !r.flight){
+    for(const s of [-1,1])for(let i=0;i<6;i++){
+      const t=(clock*2+i/6)%1;
+      dot(...local(p,-r.spec.s.len/2-.14-t*.58,.36+t*t*.14,s*r.spec.s.w*.15),[.62,.66,.73],.09*(1-t),.075+t*.18);
+    }
+  }
   if((r.boosting||r.flight)&&!opt.hideSelf)for(let i=0;i<46;i++){const k=Math.random(),s=(i%2?1:-1)*p.model.spec.s.w*.15,
     q=local(p,-p.model.spec.s.len/2-.1-k*1.5,.4+(Math.random()-.5)*.12*k,s);dot(...q,k<.3?[.25,.55,1]:[1,.45,.08],(1-k)*.8,.45*(1-k*.6));}
   for(const t of r.traffic){if((t.x-eye[0])**2+(t.z-eye[2])**2>150*150)continue;const L2=t.model.spec.s.len/2,W2=t.model.spec.s.w/2;
@@ -603,14 +630,32 @@ function drawScene(vp,eye,env,opt){
   FX.draw(R,gl);
   R.particles(pts,gl.POINTS,true);
 }
+function inTunnel(r){
+  const i=r.player.idx;
+  return r.mode!=='lab' && i>=TRACK.tunnel && i<TRACK.tunnel+64 && r.player.y<10;
+}
 function drawRain(env,eye){
-  if(!env.rain)return;const out=[],n=Math.floor(900*env.rain),p=race.player,vx=Math.sin(p.h)*p.vf*.02,vz=Math.cos(p.h)*p.vf*.02;
+  if(!env.rain||inTunnel(race))return;
+  if(MAP===MAPS.snow&&race.mode!=='lab'){
+    const flakes=[];
+    for(let i=0;i<650*env.rain;i++){
+      const t=clock+i;
+      flakes.push(eye[0]+(i*17.33)%46-23+Math.sin(t),15-(clock*3+i*2.73)%15,
+        eye[2]+(i*5.73)%46-23,.92,.96,1,.76,.082);
+    }
+    R.particles(flakes,gl.POINTS,true,false);return;
+  }
+  const out=[],n=Math.floor(900*env.rain),p=race.player,vx=Math.sin(p.h)*p.vf*.02,vz=Math.cos(p.h)*p.vf*.02;
   for(let i=0;i<n;i++){const a=(i*127.1)%50-25,b=(i*311.7)%50-25,y=18-((clock*22+i*7.3)%18);
     const x=eye[0]+a,z=eye[2]+b;out.push(x,y,z,.6,.7,.9,.22,1, x-vx*.6,y+.75,z-vz*.6,.6,.7,.9,0,1);}
   R.particles(out,gl.LINES,false);
 }
 function drawRace(dt){
-  const r=race,env=WEATHER[Save.d.weather],p=r.player,W=R.canvas.width,H=R.canvas.height;
+  const r=race,baseWeather=WEATHER[Save.d.weather],p=r.player,W=R.canvas.width,H=R.canvas.height;
+  const intensity=weatherIntensity(r.t);
+  const env={...baseWeather,clock,relief:r.mode==='lab'?0:TRACK.relief,
+    rain:baseWeather.rain*intensity,wet:baseWeather.wet*intensity,
+    fogD:baseWeather.fogD*(.82+.18*intensity)};
   const c=camera(dt),proj=M.persp(c.fov,W/H,.08,900),vp=M.mul(proj,M.look(c.eye,c.tgt));r.vp=vp;
   post.begin(high());
   gl.viewport(0,0,W,H);gl.clearColor(env.fog[0],env.fog[1],env.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -623,16 +668,17 @@ function drawRace(dt){
     const mw=Math.round(W*.2),mh=Math.round(H*.12),mx=Math.round((W-mw)/2),my=Math.round(H-mh-H*.13);
     gl.enable(gl.SCISSOR_TEST);gl.scissor(mx-4,my-4,mw+8,mh+8);gl.clearColor(.02,.02,.025,1);gl.clear(gl.COLOR_BUFFER_BIT);
     gl.scissor(mx,my,mw,mh);gl.viewport(mx,my,mw,mh);gl.clearColor(env.fog[0],env.fog[1],env.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    const fx=Math.sin(p.h),fz=Math.cos(p.h),eye=[p.x-fx*1.5,p.y+1.5,p.z-fz*1.5];
+    const fx=Math.sin(p.h),fz=Math.cos(p.h),eye=[p.x-fx*1.5,p.y+1.5+terrainY(p.z-fz*1.5,env.relief),p.z-fz*1.5];
     const flip=M.persp(.6,mw/mh,.2,500);flip[0]*=-1;
-    drawScene(M.mul(flip,M.look(eye,[p.x-fx*20,p.y+1,p.z-fz*20])),eye,env,{hideSelf:true,lite:true});
+    drawScene(M.mul(flip,M.look(eye,[p.x-fx*20,p.y+1+terrainY(p.z-fz*20,env.relief),p.z-fz*20])),eye,env,{hideSelf:true,lite:true});
     gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,W,H);
     gl.clear(gl.DEPTH_BUFFER_BIT);R.begin(vp,c.eye,env);
     const base=M.trs([p.x,p.y-p.squat,p.z],p.h,p.pitch,p.roll);
-    R.draw(cockpit.dash,base);
-    R.draw(cockpit.wheel,M.mul(base,M.trs([.38,.9,.42],0,-.28,p.steer*1.9)));
+    Driver.drive(R,getLobbyDriver(Save.custom(r.spec.id)),base,cockpit,
+      {steer:p.steer,ax:p.ph.ax,ay:p.ph.ay,hit:r.shake},true);
     // pin the digital cluster to the dashboard
     const at=[.38,.945,.62],m=base,w=[0,1,2].map(i=>m[i]*at[0]+m[4+i]*at[1]+m[8+i]*at[2]+m[12+i]);
+    w[1]+=terrainY(w[2],env.relief);
     const cl=[0,1,3].map(i=>vp[i]*w[0]+vp[4+i]*w[1]+vp[8+i]*w[2]+vp[12+i]);
     const e=$('cluster');e.hidden=false;e.style.left=((cl[0]/cl[2])*.5+.5)*innerWidth+'px';e.style.top=(.5-(cl[1]/cl[2])*.5)*innerHeight+'px';
     e.innerHTML=`<b>${Math.round(Math.abs(p.vf)*3.6)}</b><small>KM/H · G${r.gear||1}</small><i style="width:${(r.rpm||900)/86}%"></i>`;
@@ -656,6 +702,12 @@ function hud(){
   const fxh=Math.sin(p.h),fzh=Math.cos(p.h),to=(x,z)=>{const dx=x-p.x,dz=z-p.z;return [(-dx*fzh+dz*fxh)*.55,-(dx*fxh+dz*fzh)*.55];};
   map.lineWidth=10;map.strokeStyle='#8b93a7';map.beginPath();
   for(let i=0;i<=NS;i+=6){const t=TRACK.pts[i%NS],q=to(t.x,t.z);i?map.lineTo(...q):map.moveTo(...q);}map.stroke();
+  map.lineWidth=5;map.strokeStyle='#4deaff';map.beginPath();
+  for(let i=0;i<NS;i+=3){
+    const t=TRACK.pts[i],q=to(t.x-t.tz*t.branch,t.z+t.tx*t.branch);
+    if(Math.abs(t.branch)<4)map.moveTo(...q);else map.lineTo(...q);
+  }
+  map.stroke();
   const blip=(o,c,s)=>{const q=to(o.x,o.z);map.fillStyle=c;map.beginPath();map.arc(q[0],q[1],s,0,7);map.fill();};
   r.traffic.forEach(t=>blip(t,'#e5e7eb',2.5));r.ai.forEach(a=>blip(a,'#ff3d8b',4));r.remotes.forEach(a=>{if(!a.gone)blip(a,'#34d399',4.5);});
   map.fillStyle='#22d3ee';map.beginPath();map.moveTo(0,-8);map.lineTo(6,7);map.lineTo(-6,7);map.fill();map.restore();
@@ -665,7 +717,7 @@ function hud(){
   if(s>0){fx.strokeStyle=`rgba(200,225,255,${.16*s})`;fx.lineWidth=1.5;fx.beginPath();
     for(let i=0;i<34;i++){const a=Math.random()*6.283,d=Math.max(w,h)*(.38+Math.random()*.2),l=40+Math.random()*130*s;
       fx.moveTo(w/2+Math.cos(a)*d,h/2+Math.sin(a)*d);fx.lineTo(w/2+Math.cos(a)*(d+l),h/2+Math.sin(a)*(d+l));}fx.stroke();}
-  if(camMode===2&&env.rain){fx.strokeStyle='rgba(190,215,255,.22)';fx.beginPath();
+  if(camMode===2&&env.rain&&MAP!==MAPS.snow&&!inTunnel(r)){fx.strokeStyle='rgba(190,215,255,.22)';fx.beginPath();
     for(let i=0;i<60*env.rain;i++){const x=(i*173.3)%w,y=((i*97.7)+clock*(60+Math.abs(p.vf)*4))%(h*.55);fx.moveTo(x,y);fx.lineTo(x+(x-w/2)*.02,y+6+Math.abs(p.vf)*.25);}fx.stroke();}
   r.padGlow=(r.padGlow||0)*.93;
   if(r.padGlow>.03){fx.fillStyle=`rgba(40,220,255,${r.padGlow*.18})`;fx.fillRect(0,0,w,h);}

@@ -1,0 +1,1 @@
+sleeve = cyl(0.065, 0.16, segs=24) | cut(cyl(0.056, 0.20, segs=24))
