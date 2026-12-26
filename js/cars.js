@@ -184,7 +184,7 @@ function surfaceRev(mesh,prof,seg,col){ // lathe around the wheel axle
   for(let i=0;i<seg;i++)for(let j=0;j<prof.length-1;j++){
     const P=(a,q)=>{const t=a/seg*6.2832,[x,r]=prof[q];return [x,Math.sin(t)*r,Math.cos(t)*r];};
     const N=(a,q)=>{const t=a/seg*6.2832,A=prof[Math.max(0,q-1)],B=prof[Math.min(prof.length-1,q+1)];return V.norm([-(B[1]-A[1]),(B[0]-A[0])*Math.sin(t),(B[0]-A[0])*Math.cos(t)]);};
-    for(const [a,q] of [[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]])mesh.v(P(a,q),N(a,q),col,0);}
+    for(const [a,q] of [[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]])mesh.v(P(a,q),N(a,q),col,12);}
 }
 function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing','shadow','left','right','scrape','windows','caliper','stop','reverse']){gl.deleteBuffer(c[k].buf);gl.deleteVertexArray(c[k].vao);}}
 
@@ -192,7 +192,7 @@ function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing'
 function drawCar(R,car,st){
   let base=M.trs([st.pos[0],st.pos[1]-(st.squat||0),st.pos[2]],st.h,st.pitch||0,st.roll||0);
   if(st.mirror) base=M.mul(M.trs([0,0,0],0,0,0,[1,-1,1]),base);
-  if(!st.mirror){R.blend(true,false,.2);R.gl.depthMask(false);R.draw(car.shadow,M.trs([st.pos[0],0,st.pos[2]],st.h));R.gl.depthMask(true);R.blend(false);}
+  if(!st.mirror&&!st.aux){R.blend(true,false,.2);R.gl.depthMask(false);R.draw(car.shadow,M.trs([st.pos[0],0,st.pos[2]],st.h));R.gl.depthMask(true);R.blend(false);}
   const left=st.leftHit||0,right=st.rightHit||0;
   if(left || right){
     // Compress the shell toward the intact sill. Wheel hubs stay on their original track.

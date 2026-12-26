@@ -188,8 +188,8 @@ function buildWorld(gl){
   for(let i=0;i<NS;i+=2){const j=i+2;
     strip(road,i,j,-HALF,HALF,0,MAP===MAPS.snow?[.31,.34,.39]:[.075,.078,.088],4);
     for(const k of [-1,1]){
-      strip(deco,i,j,k*.14,k*.3,.012,[.85,.6,.08],0);
-      strip(deco,i,j,k*(HALF-.55),k*(HALF-.35),.012,[.75,.76,.78],0);
+      strip(deco,i,j,k*.14,k*.3,.012,[.85,.6,.08],13);
+      strip(deco,i,j,k*(HALF-.55),k*(HALF-.35),.012,[.75,.76,.78],13);
       if(i%8<4) strip(deco,i,j,k*4.9,k*5.08,.012,[.62,.63,.66],0);
       // red/white kerb, then the run-off strip (mown stripes so speed is readable), then the guard rail
       strip(deco,i,j,k*HALF,k*(HALF+.9),.013,i%8<4?[.8,.1,.1]:[.88,.88,.9],0);

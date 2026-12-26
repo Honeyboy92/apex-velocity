@@ -77,16 +77,55 @@ void main(){vec4 w=model*vec4(p,1.);T=int(m+.5);
 const FS=`#version 300 es
 precision highp float;in vec3 W,N,C;flat in int T;out vec4 o;
 uniform vec3 eye,sunDir,sunCol,sky,ground,fogCol,paint,lamp;uniform float fogD,wet,alpha,finish,time,dim;
+uniform sampler2D sunDepth,reflectMap,probe,lampDepth;
+uniform mat4 lampVP;uniform bool lampOn;
+uniform mat4 sunVP,waterVP;
+uniform vec4 flags,atmos,beam;
+uniform vec2 fogParams;
+uniform int passType,biome;
+vec3 radiance(vec3 d,float rough){
+ vec2 uv=vec2(atan(d.z,d.x)*.15915494+.5,asin(clamp(d.y,-1.,1.))*.31830989+.5);
+ return textureLod(probe,uv,rough*6.).rgb;
+}
+float occlusion(vec3 pos){
+ vec3 q=(sunVP*vec4(pos,1.)).xyz*.5+.5;
+ float edge=max(abs(q.x-.5),abs(q.y-.5));
+ if(edge>.498||q.z<0.||q.z>1.)return 0.;
+ vec2 stepUV=1./vec2(textureSize(sunDepth,0));
+ float blocked=0.;
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
+   blocked+=step(texture(sunDepth,q.xy+vec2(i,j)*stepUV).r+.00032,q.z);
+ return blocked/9.*(1.-smoothstep(.39,.49,edge));
+}
+float lampVisibility(vec3 p){
+ if(!lampOn)return 1.;
+ vec4 clip=lampVP*vec4(p,1.);
+ vec3 q=clip.xyz/max(.001,clip.w)*.5+.5;
+ if(clip.w<.1||min(q.x,q.y)<0.||max(q.x,q.y)>1.)return 0.;
+ float s=0.;
+ for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)
+   s+=step(q.z-.00034,texture(lampDepth,q.xy+vec2(i,j)/512.).r);
+ return s/9.;
+}
+float headlight(vec3 p){
+ vec2 delta=p.xz-beam.xy;float along=dot(delta,beam.zw);
+ float lateral=abs(dot(delta,vec2(beam.w,-beam.z)));
+ return smoothstep(1.,5.,along)*(1.-smoothstep(12.,43.,along))*
+   (1.-smoothstep(.48,1.,lateral/(1.+max(along,0.)*.29)));
+}
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 void main(){
+ if(passType==1){o=vec4(1.);return;}
+ if(passType==2 && (W.y< -1.795||T==9))discard;
  vec3 n=normalize(N),v=normalize(eye-W);if(dot(n,v)<0.)n=-n;
  vec3 base=T==1?paint:C;float a=alpha;
  if(T==6){o=vec4(C,alpha*.2);return;}
  vec3 amb=mix(ground,sky,n.y*.5+.5);float dif=max(dot(n,sunDir),0.);
  vec3 r=reflect(-v,n),hv=normalize(sunDir+v);
  vec3 env=mix(ground*.6,sky*1.5,smoothstep(-.15,.55,r.y))+lamp*pow(max(sin(r.x*9.)*sin(r.z*7.),0.),6.)*step(0.,r.y)*.6;
+ if(flags.y>.5)env=mix(env,radiance(r,T==3?.035:T==1?.16:.38),.66);
  float fr=pow(1.-clamp(dot(n,v),0.,1.),4.);
  env+=sky*.42*exp(-abs(r.y-.34)*26.)+lamp*.28*pow(abs(sin(r.x*8.+r.z*3.)),24.)*smoothstep(-.1,.5,r.y);
  vec3 col=base*(amb+sunCol*dif);
@@ -123,8 +162,62 @@ void main(){
    else if(W.y>3.){col*=f.y<.1?1.45:f.y>.9?.65:.9+.2*noise(W.xz*3.+W.y*5.);}
    else{col*=.6;if(f.x>.08&&f.x<.92&&W.y>.3&&W.y<2.6)col=mix(vec3(1.,.72,.4),vec3(.4,.8,1.),h(floor(g*vec2(.5,1.))))*.55;}
  }
- float fg=1.-exp(-pow(length(eye-W)*fogD,1.6));
- o=vec4(mix(col,fogCol,fg),a);
+ if(flags.w>.5&&T==9){
+   vec4 clip=waterVP*vec4(W,1.);
+   vec2 uv=clip.xy/max(clip.w,.01)*.5+.5;
+   uv+=vec2(.002,.008)*(noise(W.xz*.6+time*.45)-.5);
+   vec2 edge=min(uv,1.-uv);
+   float mask=smoothstep(0.,.035,min(edge.x,edge.y))*(1.-smoothstep(fogParams.y*.64,fogParams.y,length(W-eye)));
+   if(clip.w>0.)col=mix(col,texture(reflectMap,uv).rgb,mask*(.58+.34*fr));
+ }
+ float shade=flags.z>.5?occlusion(W):0.;
+ if(flags.x>.5&&T!=2&&T!=9){
+   float rough=T==12?.96:T==13?.64:T==10?.93:T==1?(finish>.5&&finish<1.5?.72:.23):T==3?.095:T==4?mix(.85,.27,wet):T==5?.31:T==8?.76:T==7?.56:.9;
+   float metal=T==5?.92:T==1?.42:.0;
+   if(T==0){
+     // Spatial pores and cavity attenuation on non-metallic solids.
+     float oc=noise(W.xz*5.+W.y);
+     base*=.91+.11*oc;
+   }
+   if(T==4){
+     base*=biome==2?vec3(1.29,1.13,.92):biome==1?vec3(.9,.98,1.07):vec3(1.);
+     float detail=noise(W.xz*13.);
+     n=normalize(n+vec3(detail-.5,0.,noise(W.zx*11.)-.5)*.12);
+   }
+   float nv=max(dot(n,v),.002),nl=max(dot(n,sunDir),0.),nh=max(dot(n,hv),0.);
+   float a2=pow(rough,4.),k=pow(rough+1.,2.)*.125;
+   float D=a2/(3.14159*pow(nh*nh*(a2-1.)+1.,2.)+.00001);
+   float visibility=.25/((nv*(1.-k)+k)*(nl*(1.-k)+k));
+   vec3 f0=mix(vec3(.04),base,metal),F=f0+(1.-f0)*pow(1.-clamp(dot(hv,v),0.,1.),5.);
+   vec3 direct=((1.-F)*(1.-metal)*base*.31831+D*visibility*F)*nl*sunCol*2.25;
+   vec3 diffuse=flags.y>.5?mix(amb,radiance(n,.98),.38):amb;
+   vec3 lit=base*diffuse*(1.-metal*.67)+env*(f0+(1.-f0)*fr)*(1.-rough*.63)+direct;
+   col=mix(col,lit,T==7?.21:T==3?.35:T==4?.48:.67);
+   float beamLight=headlight(W);
+   if(beamLight>.001)col+=lampVisibility(W)*beamLight*vec3(.38,.36,.31)*max(n.y,.13)*(1.-dim*.72);
+ }
+ if(T!=2)col*=1.-shade*(T==1||T==3?.23:.39);
+ float dist=length(eye-W);
+ float fg=1.-exp(-pow(dist*fogD,1.6));
+ vec3 haze=fogCol;
+ if(atmos.x>0.){
+   float extent=min(dist,atmos.z),ds=extent/atmos.w;
+   vec3 ray=-v,scatter=vec3(0.);
+   float trans=1.,phase=.12+.88*pow(max(dot(ray,sunDir),0.),8.);
+   for(int i=0;i<8;i++){
+     if(float(i)>=atmos.w)break;
+     vec3 pos=eye+ray*(float(i)+.5)*ds;
+     float sigma=fogD*atmos.x*exp(-max(pos.y,0.)/atmos.y)*(biome==1?1.34:biome==2?.77:1.);
+     float opacity=1.-exp(-sigma*ds);
+     float lit=flags.z>.5&&i==0?1.-occlusion(pos):1.;
+     scatter+=trans*opacity*(sunCol*phase*.42*lit+headlight(pos)*vec3(.62,.56,.43));
+     trans*=1.-opacity;
+   }
+   haze+=vec3(.09,.015,-.09)*fogParams.x;
+   col=col*trans+haze*(1.-trans)+scatter;
+   fg*=.59;
+ }
+ o=vec4(mix(col,haze,fg),a);
 }`;
 const PVS=`#version 300 es
 layout(location=0) in vec3 p;layout(location=1) in vec4 c;layout(location=2) in float s;uniform mat4 vp;uniform float px,relief;out vec4 C;
@@ -151,6 +244,7 @@ class Renderer {
   resize(){const d=Math.min(window.devicePixelRatio||1,1.6),w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);
     if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}}
   begin(vp,eye,env){const gl=this.gl,u=this.u;this.vp=vp;this.eye=eye;gl.useProgram(this.prog);
+    this.light?.bind(env,eye);
     this.relief=env.relief||0;
     gl.uniform1f(u.relief,this.relief);gl.uniform1f(u.time,env.clock||0);
     gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.sunDir,V.norm(env.sunDir));gl.uniform3fv(u.sunCol,env.sunCol);

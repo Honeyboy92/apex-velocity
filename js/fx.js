@@ -12,6 +12,9 @@ const FX = (() => {
   let n = 0;
   // layout: 0 x 1 y 2 z 3 vx 4 vy 5 vz 6 life 7 max 8 r 9 g 10 b 11 alpha 12 size 13 grow 14 kind(0 add,1 alpha) 15 gravity
   function emit(x, y, z, vx, vy, vz, life, r, g, b, a, size, grow, kind, grav) {
+    if(!Visual.particles||Math.random()>Visual.count)return;
+    life*=Visual.life;size*=Visual.size;grow*=Visual.size;a*=Visual.opacity;
+    vx*=Visual.velocity;vy*=Visual.velocity;vz*=Visual.velocity;
     const i = n < MAX ? n++ : (Math.random() * MAX) | 0, o = i * F;
     A[o] = x; A[o + 1] = y; A[o + 2] = z; A[o + 3] = vx; A[o + 4] = vy; A[o + 5] = vz; A[o + 6] = life; A[o + 7] = life;
     A[o + 8] = r; A[o + 9] = g; A[o + 10] = b; A[o + 11] = a; A[o + 12] = size; A[o + 13] = grow; A[o + 14] = kind; A[o + 15] = grav;
@@ -49,6 +52,7 @@ const FX = (() => {
   }
   const BA = new Float32Array(MAX * 8), BB = new Float32Array(MAX * 8);
   function draw(R, gl) {
+    if(!Visual.particles)return;
     let na = 0, nb = 0;
     for (let i = 0; i < n; i++) {
       const o = i * F, t = A[o + 6] / A[o + 7], kind = A[o + 14], B = kind ? BB : BA, k = kind ? nb++ : na++, q = k * 8;
