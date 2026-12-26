@@ -111,6 +111,33 @@
     </div>
 
     <div class="settings-section">
+      <div class="settings-label">Driving</div>
+      <div class="settings-row">
+        <span>🏎️ Handling</span>
+        <div class="toggle-group" id="physToggle">
+          <button class="toggle-btn" data-val="sim" onclick="setPhys('sim')">Realistic</button>
+          <button class="toggle-btn" data-val="classic" onclick="setPhys('classic')">Classic</button>
+        </div>
+      </div>
+      <div class="settings-row" style="margin-top:6px">
+        <span>🧭 Assists</span>
+        <div class="toggle-group" id="assistToggle">
+          <button class="toggle-btn" data-val="0" onclick="setAssistPref(0)">Off</button>
+          <button class="toggle-btn" data-val="0.7" onclick="setAssistPref(0.7)">Normal</button>
+          <button class="toggle-btn" data-val="0.95" onclick="setAssistPref(0.95)">High</button>
+        </div>
+      </div>
+      <div class="settings-row" style="margin-top:6px">
+        <span>↔️ Body roll</span>
+        <div class="toggle-group" id="rollToggle">
+          <button class="toggle-btn" data-val="arcade" onclick="setRollPref('arcade')">Lean in</button>
+          <button class="toggle-btn" data-val="real" onclick="setRollPref('real')">Realistic</button>
+        </div>
+      </div>
+      <p class="note" style="margin-top:6px">Realistic handling uses tyre grip, slip and weight transfer. Classic is the original arcade model. Compare them in the 🧪 Handling Lab.</p>
+    </div>
+
+    <div class="settings-section">
       <div class="settings-label">Audio</div>
       <div class="settings-row">
         <span>🔊 Sound</span>
@@ -134,14 +161,6 @@
         <a href="how-to-play.html">📖 How to Play</a>
         <a href="about.html">ℹ️ About</a>
         <a href="privacy.html">🔒 Privacy Policy</a>
-      </div>
-    </div>
-
-    <div class="settings-section">
-      <div class="settings-label">App</div>
-      <div class="settings-row" style="justify-content:space-between">
-        <span>🔄 Version 1.0.0</span>
-        <button class="toggle-btn active" onclick="checkUpdate()" style="padding:6px 16px">Check Update</button>
       </div>
     </div>
   </div>
@@ -246,6 +265,7 @@
       <p class="hero-tag"><i></i><em>Drive</em><b>•</b><em>Race</em><b>•</b><em>Win</em><i></i></p>
       <div class="hero-pills">
         <button id="trialBtn" class="pill" type="button">⏱️ Time Trial</button>
+        <button id="labBtn" class="pill" type="button">🧪 Handling Lab</button>
         <button class="pill" type="button" onclick="showMapPicker()"><span id="mapBtnEmoji">🌆</span> <span id="mapBtnName">Neon City</span> ›</button>
         <button id="multiplayerBtn" class="pill pill--mp" type="button" onclick="showMultiplayerMenu()" style="display:none">🎮 Online</button>
       </div>
@@ -410,6 +430,9 @@
 <script src="js/world.js"></script>
 <script src="js/services.js"></script>
 <script src="js/post.js"></script>
+<script src="js/physics.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/lab.js"></script>
 <script src="js/driver.js"></script>
 <script src="js/podium.js"></script>
 <script src="js/game.js"></script>
@@ -469,6 +492,10 @@ function refreshSettingsUI(){
   document.querySelectorAll('#gfxToggle .toggle-btn').forEach(b=>{
     b.classList.toggle('active', b.dataset.val===(Save.d.gfx||'high'));
   });
+  document.querySelectorAll('#physToggle .toggle-btn').forEach(b=>b.classList.toggle('active', b.dataset.val===(Save.d.physics==='classic'?'classic':'sim')));
+  {const A=Save.d.assist==null?(('ontouchstart' in window)?0.95:0.7):Save.d.assist;
+   document.querySelectorAll('#assistToggle .toggle-btn').forEach(b=>b.classList.toggle('active', Math.abs(parseFloat(b.dataset.val)-A)<.2&&(A===0?parseFloat(b.dataset.val)===0:parseFloat(b.dataset.val)>0)&&(Math.abs(parseFloat(b.dataset.val)-A)===Math.min(...[0,0.7,0.95].map(v=>Math.abs(v-A))))));}
+  document.querySelectorAll('#rollToggle .toggle-btn').forEach(b=>b.classList.toggle('active', b.dataset.val===(Save.d.rollStyle==='real'?'real':'arcade')));
   document.querySelectorAll('#muteToggle .toggle-btn').forEach(b=>{
     b.classList.toggle('active', (b.dataset.val==='on')===!Save.d.muted);
   });
@@ -492,6 +519,9 @@ function setGfx(val){
   if(typeof renderLobby==='function') renderLobby();
   refreshSettingsUI();
 }
+function setPhys(v){Save.d.physics=v;Save.store();refreshSettingsUI();}
+function setAssistPref(v){Save.d.assist=v;Save.store();refreshSettingsUI();}
+function setRollPref(v){Save.d.rollStyle=v;Save.store();refreshSettingsUI();}
 function setSoundOn(){
   if(typeof Sound!=='undefined'){Sound.init();Sound.mute(false);}
   refreshSettingsUI();
@@ -499,29 +529,6 @@ function setSoundOn(){
 function setSoundOff(){
   if(typeof Sound!=='undefined'){Sound.init();Sound.mute(true);}
   refreshSettingsUI();
-}
-
-// ── UPDATE CHECK ──
-function checkUpdate() {
-  // Desktop app
-  if (window.electronAPI && window.electronAPI.checkForUpdates) {
-    window.electronAPI.checkForUpdates();
-    return;
-  }
-  // Browser - check version.json
-  fetch('https://raw.githubusercontent.com/Honeyboy92/apex-velocity/main/version.json')
-    .then(r => r.json())
-    .then(info => {
-      const current = '1.0.0';
-      if (info.version && info.version !== current) {
-        if (confirm(`🚀 Update v${info.version} available!\n\nWhat's new:\n${info.notes}\n\nOpen download page?`)) {
-          window.open(info.download || 'https://github.com/Honeyboy92/apex-velocity/releases/latest', '_blank');
-        }
-      } else {
-        alert('✅ You are on the latest version (v' + current + ')');
-      }
-    })
-    .catch(() => alert('❌ Could not check for updates. Check your internet.'));
 }
 </script>
 <script>if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');</script>

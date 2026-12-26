@@ -1,8 +1,9 @@
-const { contextBridge, ipcRenderer } = require('electron');
+// Preload script - runs before page loads
+const { contextBridge } = require('electron');
 
+// Expose safe APIs to renderer
 contextBridge.exposeInMainWorld('electronAPI', {
   platform: process.platform,
   isDesktop: true,
-  version: '1.0.0',
-  checkForUpdates: () => ipcRenderer.send('check-update')
+  version: process.env.npm_package_version || '1.0.0'
 });

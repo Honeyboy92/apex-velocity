@@ -1,66 +1,11 @@
-const { app, BrowserWindow, Menu, shell, ipcMain, session, dialog } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, session } = require('electron');
 const path = require('path');
-const https = require('https');
 
+// Keep window reference
 let mainWindow;
-const CURRENT_VERSION = '1.0.0';
-const UPDATE_URL = 'https://raw.githubusercontent.com/Honeyboy92/apex-velocity/main/version.json';
-
-// ── CHECK FOR UPDATES ──────────────────────────────
-function checkForUpdates(silent = false) {
-  https.get(UPDATE_URL, (res) => {
-    let data = '';
-    res.on('data', chunk => data += chunk);
-    res.on('end', () => {
-      try {
-        const info = JSON.parse(data);
-        if (info.version && info.version !== CURRENT_VERSION) {
-          // New version available!
-          dialog.showMessageBox(mainWindow, {
-            type: 'info',
-            title: '🚀 Update Available!',
-            message: `Apex Velocity v${info.version} is available!\n\nWhat's new:\n${info.notes || 'Bug fixes and improvements'}`,
-            buttons: ['Download Update', 'Later'],
-            defaultId: 0,
-            cancelId: 1
-          }).then(result => {
-            if (result.response === 0) {
-              // Open download link in browser
-              shell.openExternal(info.download || 'https://github.com/Honeyboy92/apex-velocity/releases/latest');
-            }
-          });
-        } else if (!silent) {
-          dialog.showMessageBox(mainWindow, {
-            type: 'info',
-            title: '✅ Up to Date',
-            message: `You are running the latest version (v${CURRENT_VERSION})`,
-            buttons: ['OK']
-          });
-        }
-      } catch (e) {
-        if (!silent) {
-          dialog.showMessageBox(mainWindow, {
-            type: 'error',
-            title: 'Update Check Failed',
-            message: 'Could not check for updates. Check your internet connection.',
-            buttons: ['OK']
-          });
-        }
-      }
-    });
-  }).on('error', () => {
-    if (!silent) {
-      dialog.showMessageBox(mainWindow, {
-        type: 'warning',
-        title: 'No Connection',
-        message: 'Could not connect to update server.',
-        buttons: ['OK']
-      });
-    }
-  });
-}
 
 function createWindow() {
+  // Create the browser window
   mainWindow = new BrowserWindow({
     width: 1280,
     height: 720,
@@ -72,53 +17,57 @@ function createWindow() {
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js'),
+      // Allow WebGL
       webgl: true,
     },
+    // Nice dark window
     backgroundColor: '#05060c',
-    show: false,
+    show: false, // Don't show until ready
     titleBarStyle: 'default',
-    autoHideMenuBar: true,
+    autoHideMenuBar: true, // Hide menu bar (cleaner look)
   });
 
+  // Load the game
   mainWindow.loadFile('index.html');
 
+  // Show window when ready (no white flash)
   mainWindow.once('ready-to-show', () => {
     mainWindow.show();
+    // Start maximized for best experience
     mainWindow.maximize();
-    // Check for updates silently on startup (after 3 seconds)
-    setTimeout(() => checkForUpdates(true), 3000);
   });
 
+  // Open external links in browser, not in app
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     shell.openExternal(url);
     return { action: 'deny' };
   });
 
-  mainWindow.on('closed', () => { mainWindow = null; });
+  // Window closed
+  mainWindow.on('closed', () => {
+    mainWindow = null;
+  });
 
-  // ── MENU ──
+  // Create simple menu
   const menu = Menu.buildFromTemplate([
     {
       label: 'Game',
       submenu: [
         {
-          label: '🔄 Check for Updates',
-          click: () => checkForUpdates(false)
-        },
-        { type: 'separator' },
-        {
-          label: '⛶ Full Screen',
+          label: 'Full Screen',
           accelerator: 'F11',
-          click: () => mainWindow.setFullScreen(!mainWindow.isFullScreen())
+          click: () => {
+            mainWindow.setFullScreen(!mainWindow.isFullScreen());
+          }
         },
         {
-          label: '↺ Reload',
+          label: 'Reload',
           accelerator: 'F5',
           click: () => mainWindow.reload()
         },
         { type: 'separator' },
         {
-          label: '✕ Quit',
+          label: 'Quit',
           accelerator: 'Alt+F4',
           click: () => app.quit()
         }
@@ -127,29 +76,51 @@ function createWindow() {
     {
       label: 'View',
       submenu: [
-        { label: 'Zoom In',  accelerator: 'CmdOrCtrl+=', click: () => { const z = mainWindow.webContents.getZoomFactor(); mainWindow.webContents.setZoomFactor(Math.min(z + 0.1, 2)); } },
-        { label: 'Zoom Out', accelerator: 'CmdOrCtrl+-', click: () => { const z = mainWindow.webContents.getZoomFactor(); mainWindow.webContents.setZoomFactor(Math.max(z - 0.1, 0.5)); } },
-        { label: 'Reset',    accelerator: 'CmdOrCtrl+0', click: () => mainWindow.webContents.setZoomFactor(1) }
+        {
+          label: 'Zoom In',
+          accelerator: 'CmdOrCtrl+=',
+          click: () => {
+            const zoom = mainWindow.webContents.getZoomFactor();
+            mainWindow.webContents.setZoomFactor(Math.min(zoom + 0.1, 2));
+          }
+        },
+        {
+          label: 'Zoom Out',
+          accelerator: 'CmdOrCtrl+-',
+          click: () => {
+            const zoom = mainWindow.webContents.getZoomFactor();
+            mainWindow.webContents.setZoomFactor(Math.max(zoom - 0.1, 0.5));
+          }
+        },
+        {
+          label: 'Reset Zoom',
+          accelerator: 'CmdOrCtrl+0',
+          click: () => mainWindow.webContents.setZoomFactor(1)
+        }
       ]
     }
   ]);
   Menu.setApplicationMenu(menu);
 }
 
-// ── IPC: in-game update button ──────────────────────
-ipcMain.on('check-update', () => checkForUpdates(false));
-
+// App ready
 app.whenReady().then(() => {
+  // AdSense is for websites only, so the desktop app never loads it
   session.defaultSession.webRequest.onBeforeRequest(
-    { urls: ['*://*.googlesyndication.com/*', '*://*.doubleclick.net/*'] },
-    (d, done) => done({ cancel: true })
-  );
+    { urls: ['*://*.googlesyndication.com/*', '*://*.doubleclick.net/*'] }, (d, done) => done({ cancel: true }));
   createWindow();
-  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
 });
 
-app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
+// Quit when all windows closed (Windows/Linux)
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
 
+// Performance: disable hardware acceleration issues
 app.commandLine.appendSwitch('enable-webgl');
 app.commandLine.appendSwitch('enable-accelerated-2d-canvas');
 app.commandLine.appendSwitch('ignore-gpu-blocklist');

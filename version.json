@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
-  "notes": "Initial release - Race, Drift, Boost, Fly!",
+  "version": "1.1.0",
+  "notes": "- Realistic tyre physics (Phase 2)\n- New FX particles & tyre marks\n- Handling Lab\n- Better world with kerbs & barriers\n- All buttons fixed",
   "download": "https://github.com/Honeyboy92/apex-velocity/releases/latest"
 }

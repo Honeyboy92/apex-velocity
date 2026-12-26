@@ -174,6 +174,6 @@ function drawCar(R,car,st){
   if(!st.mirror){R.blend(true,false,.2);R.gl.depthMask(false);R.draw(car.shadow,M.trs([st.pos[0],0,st.pos[2]],st.h));R.gl.depthMask(true);R.blend(false);}
   R.draw(car.body,base,st.paint,st.finish);
   for(let i=0;i<4;i++){const front=i<2,x=(i%2?1:-1)*car.wx;
-    R.draw(car.wheel,M.mul(base,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0,st.spin||0,0)));}
+    R.draw(car.wheel,M.mul(base,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0,front?(st.spin||0):(st.spinR!==undefined?st.spinR:(st.spin||0)),0)));}
   if(st.wing>.02) R.draw(car.wing,M.mul(base,M.trs([0,car.spec.s.deck-.12,-.5],0,0,0,[st.wing,1,1])));
 }

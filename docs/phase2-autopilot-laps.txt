@@ -1,0 +1,19 @@
+map      car        lap(s)  off-road(s)  max slip  max lat g   AI lap range (their pace rule)
+city     bavaria    51.1    0.0           26 deg    1.90       32.1 - 35.5   <-- outside the AI window
+city     kurogane   48.3    0.0           36 deg    2.14       32.1 - 35.5   <-- outside the AI window
+city     stallion   50.6    0.0           30 deg    1.75       32.1 - 35.5   <-- outside the AI window
+city     marinelli  45.8    0.0           33 deg    2.33       32.1 - 35.5
+city     veloce     46.0    0.0           30 deg    2.22       32.1 - 35.5
+city     aquila     43.3    0.0           34 deg    2.70       32.1 - 35.5
+desert   bavaria    59.4    0.0           24 deg    1.94       38.1 - 42.2   <-- outside the AI window
+desert   kurogane   56.1    0.0           38 deg    2.29       38.1 - 42.2
+desert   stallion   58.6    0.0           27 deg    1.70       38.1 - 42.2   <-- outside the AI window
+desert   marinelli  53.0    0.3           53 deg    2.49       38.1 - 42.2
+desert   veloce     53.3    0.0           27 deg    2.47       38.1 - 42.2
+desert   aquila     50.0    0.4           51 deg    3.02       38.1 - 42.2
+snow     bavaria    66.3    0.0           24 deg    1.77       36.6 - 40.5   <-- outside the AI window
+snow     kurogane   62.7    0.0           30 deg    2.04       36.6 - 40.5   <-- outside the AI window
+snow     stallion   65.4    0.0           36 deg    1.77       36.6 - 40.5   <-- outside the AI window
+snow     marinelli  59.3    0.0           36 deg    2.13       36.6 - 40.5   <-- outside the AI window
+snow     veloce     60.2    0.0           33 deg    1.99       36.6 - 40.5   <-- outside the AI window
+snow     aquila     57.3    1.9           37 deg    2.38       36.6 - 40.5   <-- outside the AI window

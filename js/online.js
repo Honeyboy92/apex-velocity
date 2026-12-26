@@ -74,6 +74,7 @@ const Online = (() => {
       a.spin += a.vf * dt / .38;
       const rt = a.wing > .5 ? a.steer * .6 : a.steer * Math.min(1, Math.abs(a.vf) / 50) * .11;
       a.roll += (rt - a.roll) * Math.min(1, dt * 6);
+      if (m.g && a.y < .3 && typeof FX !== 'undefined' && Math.random() < dt * 28) FX.smoke(a.x - Math.sin(a.h) * 1.4 + Math.cos(a.h) * (Math.random() - .5) * 1.6, .18, a.z - Math.cos(a.h) * 1.4 - Math.sin(a.h) * (Math.random() - .5) * 1.6, Math.sin(a.h) * a.vf * .3, Math.cos(a.h) * a.vf * .3, 1);
     }
   }
 
@@ -81,7 +82,7 @@ const Online = (() => {
     const r = race; if (!ch || !r || !currentPlayer || ch.state !== 'joined') return;
     const p = r.player, cu = Save.custom(r.spec.id);
     ch.send({ type: 'broadcast', event: 'state', payload: {
-      p: currentPlayer.id, u: currentPlayer.username, c: r.spec.id, k: cu.color, f: cu.finish,
+      p: currentPlayer.id, u: currentPlayer.username, c: r.spec.id, k: cu.color, f: cu.finish, g: (p.ph && p.ph.tel.skid > .3 && p.y < .2) ? 1 : 0,
       d: +p.dist.toFixed(2), a: +p.lat.toFixed(2), h: +p.h.toFixed(3), v: +p.vf.toFixed(2), y: +p.y.toFixed(2),
       s: +p.steer.toFixed(2), w: p.wing > .5 ? 1 : 0, t: +r.t.toFixed(2), fin: r.finished ? 1 : 0
     } }).catch(() => {});

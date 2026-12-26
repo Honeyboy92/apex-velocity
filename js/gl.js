@@ -124,8 +124,9 @@ class Renderer {
   blend(on,additive,alpha=1){const gl=this.gl;if(on){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);}else gl.disable(gl.BLEND);
     gl.useProgram(this.prog);gl.uniform1f(this.u.alpha,alpha);}
   // data: x,y,z,r,g,b,a,size per vertex
-  particles(data,mode,round){if(!data.length)return;const gl=this.gl;gl.useProgram(this.pprog);gl.uniformMatrix4fv(this.pu.vp,false,this.vp);
-    gl.uniform1f(this.pu.px,this.canvas.height*.9);gl.uniform1f(this.pu.round,round?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.depthMask(false);
-    gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,this.pbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STREAM_DRAW);
-    gl.drawArrays(mode,0,data.length/8);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(this.prog);}
+  particles(data,mode,round,additive=true,count){if(!data.length)return;const gl=this.gl;gl.useProgram(this.pprog);gl.uniformMatrix4fv(this.pu.vp,false,this.vp);
+    gl.uniform1f(this.pu.px,this.canvas.height*.9);gl.uniform1f(this.pu.round,round?1:0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+    const n=count||data.length/8,arr=(data instanceof Float32Array)?data.subarray(0,n*8):new Float32Array(data);
+    gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,this.pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.STREAM_DRAW);
+    gl.drawArrays(mode,0,n);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(this.prog);}
 }

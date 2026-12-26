@@ -1,24 +1,2 @@
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.vscode/
-.idea/
-
-# Logs
-*.log
-
-# Temporary files
-*.tmp
-*~
-
-# Electron
-node_modules/
-dist/
-out/
-
-# Large files
-*.zip
-*.exe
-*.dmg
+node_modules
+dist

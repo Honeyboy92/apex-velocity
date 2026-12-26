@@ -1,0 +1,74 @@
+
+== 1. Straight-line acceleration / top speed / braking per car
+  PASS bavaria reaches its listed top speed (+-4%)   [280 vs 280 km/h]
+  PASS kurogane reaches its listed top speed (+-4%)   [300 vs 300 km/h]
+  PASS stallion reaches its listed top speed (+-4%)   [308 vs 308 km/h]
+  PASS marinelli reaches its listed top speed (+-4%)   [318 vs 318 km/h]
+  PASS veloce reaches its listed top speed (+-4%)   [348 vs 348 km/h]
+  PASS aquila reaches its listed top speed (+-4%)   [370 vs 370 km/h]
+  car        kg  kW  Nm(wheel) 0-100  0-200  top  (spec)  100-0 m  200-0 m
+  bavaria   1450   311    5670   2.80   9.69   280    280    23     79     
+  kurogane  1560   399    7426   2.41   7.90   300    300    23     80     
+  stallion  1700   488    8208   2.22   7.02   308    308    25     85     
+  marinelli 1150   406    5709   2.08   5.91   318    318    22     73     
+  veloce    1380   505    7273   1.97   5.53   348    348    22     74     
+  aquila    1320   571    7630   1.98   4.92   370    370    22     71     
+  PASS cars accelerate differently (spread of 0-100 times > 0.4 s)   [1.97..2.80 s]
+
+== 2. Skidpad: highest steady speed around a 50 m circle (lateral grip)
+  bavaria    holds 126 km/h on R=50 m  -> 1.98 g lateral
+  kurogane   holds 133 km/h on R=50 m  -> 2.19 g lateral
+  stallion   holds 122 km/h on R=50 m  -> 1.84 g lateral
+  marinelli  holds 137 km/h on R=50 m  -> 2.28 g lateral
+  veloce     holds 133 km/h on R=50 m  -> 2.24 g lateral
+  aquila     holds 144 km/h on R=50 m  -> 2.59 g lateral
+  PASS every car holds more than 1.2 g on the skidpad   [see table]
+
+== 3. Surfaces: braking from 100 km/h and cornering grip
+  asphalt  100-0 km/h in 21.3 m
+  wet      100-0 km/h in 26.2 m
+  dirt     100-0 km/h in 28.5 m
+  sand     100-0 km/h in 31.1 m
+  grass    100-0 km/h in 36.4 m
+  snow     100-0 km/h in 43.8 m
+  PASS braking distance ranks asphalt < wet < dirt < grass
+
+== 4. Drifting: handbrake tap + power, 100 km/h, steering held right
+  bavaria    peak slip: gripped turn 6 deg | handbrake tap 50 deg | slowest 50 km/h, speed at 4.4 s 112 km/h
+  PASS bavaria: a handbrake tap gives a real slide (20-75 deg) vs a gripped turn   [50 vs 6 deg]
+  PASS bavaria: the drift keeps momentum (never below 40 km/h) and recovers speed   [min 50, end 112]
+  kurogane   peak slip: gripped turn 3 deg | handbrake tap 31 deg | slowest 89 km/h, speed at 4.4 s 152 km/h
+  PASS kurogane: a handbrake tap gives a real slide (20-75 deg) vs a gripped turn   [31 vs 3 deg]
+  PASS kurogane: the drift keeps momentum (never below 40 km/h) and recovers speed   [min 89, end 152]
+  stallion   peak slip: gripped turn 7 deg | handbrake tap 47 deg | slowest 58 km/h, speed at 4.4 s 126 km/h
+  PASS stallion: a handbrake tap gives a real slide (20-75 deg) vs a gripped turn   [47 vs 7 deg]
+  PASS stallion: the drift keeps momentum (never below 40 km/h) and recovers speed   [min 58, end 126]
+  marinelli  peak slip: gripped turn 3 deg | handbrake tap 48 deg | slowest 60 km/h, speed at 4.4 s 146 km/h
+  PASS marinelli: a handbrake tap gives a real slide (20-75 deg) vs a gripped turn   [48 vs 3 deg]
+  PASS marinelli: the drift keeps momentum (never below 40 km/h) and recovers speed   [min 60, end 146]
+  veloce     peak slip: gripped turn 4 deg | handbrake tap 45 deg | slowest 67 km/h, speed at 4.4 s 152 km/h
+  PASS veloce: a handbrake tap gives a real slide (20-75 deg) vs a gripped turn   [45 vs 4 deg]
+  PASS veloce: the drift keeps momentum (never below 40 km/h) and recovers speed   [min 67, end 152]
+  aquila     peak slip: gripped turn 3 deg | handbrake tap 29 deg | slowest 100 km/h, speed at 4.4 s 194 km/h
+  PASS aquila: a handbrake tap gives a real slide (20-75 deg) vs a gripped turn   [29 vs 3 deg]
+  PASS aquila: the drift keeps momentum (never below 40 km/h) and recovers speed   [min 100, end 194]
+
+== 5. Drift is driven by velocity: the car travels sideways while pointing elsewhere
+  PASS heading differs from direction of travel by > 12 deg mid-drift   [51 deg]
+
+== 6. Weight transfer and suspension
+  PASS braking shifts load to the front axle   [front 8614 N vs rear 5614 N]
+  PASS accelerating shifts load to the rear axle   [front 4459 N vs rear 9932 N]
+  PASS braking pitches the nose down (positive pitch)   [1.2 deg]
+  PASS accelerating squats the tail (negative pitch)   [-2.87 deg]
+  PASS cornering rolls the body   [6.2 deg]
+  PASS soft suspension (Stallion) rolls more than stiff (Aquila)   [7.4 vs 5.1 deg]
+
+== 7. Assists
+  total heading rotation with assists on: 110 deg, off: 135 deg
+  PASS assists reduce the amount of spinning in the same violent input
+
+== 8. Numerical stability at 90 Hz: crawling, reversing, rapid steering
+  PASS no NaN / blow-up in any scenario for all cars
+
+ALL OK, 30 passed
