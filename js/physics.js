@@ -63,7 +63,9 @@ const Phys = (() => {
     c.mu = d.mu * (stats.grip / spec.grip);                 // the "Tire Grip" upgrade lives in stats.grip
     c.lock = d.lock * PI / 180 * (stats.steer / spec.steer);
     c.B = 1.6 / d.alphaPeak;
-    c.brakeMax = d.mass * G * 2.6;
+    c.brakeMax = d.mass * G * 2 * d.brakeG;
+    c.compound = d.susp >= 1.3 ? 'Track' : d.layout === 'AWD' ? 'All-season' : 'Sport';
+    c.driveShare = d.layout === 'RWD' ? 0 : d.layout === 'FWD' ? 1 : d.awdFront;
     c.layout = d.layout; c.awdFront = d.awdFront == null ? .4 : d.awdFront;
     c.wheelR = .34;
     return c;
@@ -76,7 +78,7 @@ const Phys = (() => {
       aF: 0, aR: 0,                       // filtered tyre slip angles
       ax: 0, ay: 0,                       // body accelerations (m/s^2), used for weight transfer
       pitch: 0, pv: 0, roll: 0, rvv: 0, heave: 0, hv: 0,
-      spinF: 0, spinR: 0,
+      spinF: 0, spinR: 0, wearF: 0, wearR: 0, distance: 0, road: 0,
       tel: {}                             // telemetry, rewritten every step
     };
   }
@@ -85,7 +87,7 @@ const Phys = (() => {
      opt: {assist 0..1, touch bool, surf (SURF entry), wet 0..1, rollStyle 'arcade'|'real', nitro bool}
      returns nothing; state `s` is updated; use s.tel for what happened. */
   function step(s, c, inp, opt, dt) {
-    const d = c.d, A = opt.assist == null ? .7 : opt.assist, surf = opt.surf || SURF.asphalt;
+    const d = c.d, level = opt.assist ?? .7, A = opt.stability === false ? 0 : level, surf = opt.surf || SURF.asphalt;
     const m = c.m, a = c.a, b = c.b, L = c.L;
     const au = Math.abs(s.u), sgn = s.u >= 0 ? 1 : -1;
 
@@ -123,18 +125,40 @@ const Phys = (() => {
     const hb = s.hb;
     const gripF = clamp(1 - .10 * lt * (d.rollBal / .5), .5, 1) * (1 - .05 * (FzF / FzF0 - 1));
     const gripR = clamp(1 - .10 * lt * ((1 - d.rollBal) / .5), .5, 1) * (1 - .05 * (FzR / FzR0 - 1)) * (1 - d.hb * hb);
-    const muF = Math.max(.12, c.mu * surf.mu * gripF), muR = Math.max(.1, c.mu * surf.mu * gripR);
+    // Spatial road profile in metres. Compression changes available normal force.
+    s.distance += au * dt;
+    const rough = surf.dust ? .026 : .002;
+    const road = rough * (Math.sin(s.distance * .82) + .5 * Math.sin(s.distance * 2.1))
+      + (opt.kerb ? .046 + .014 * Math.sin(s.distance * 5) : 0);
+    s.road = road;
+    const load = clamp(1 + (road + s.heave - .012) * d.susp * 3 + s.hv * .18, .65, 1.32);
+    const wet = opt.wet ?? (surf === SURF.wet ? 1 : 0);
+    const waterLoss = c.compound === 'Track' ? .24 : c.compound === 'Sport' ? .16 : .09;
+    const mu = c.mu * surf.mu * (1 - wet * waterLoss * clamp(au / 65, 0, 1)) * load;
+    const muF = mu * gripF * (1 - .25 * s.wearF), muR = mu * gripR * (1 - .25 * s.wearR);
     const capF = muF * FzF, capR = muR * FzR;
 
     /* ----- longitudinal demand ----- */
     const boostF = inp.boost ? m * 14 : 0, boostP = inp.boost ? 1.8 : 1;
     let drive = 0;
     const reverse = s.u < .6 && s.brk > .05 && s.thr < .05;
-    if (reverse) drive = s.u > -14 ? -.4 * c.Fmax * s.brk : 0;
-    else drive = s.thr * Math.min(c.Fmax + boostF, c.P * boostP / Math.max(s.u, 1)) * (s.u < 0 ? .5 : 1);
+    if (reverse) {
+      drive = s.u > -14 ? -.4 * c.Fmax * s.brk : 0;
+      s.tel.gear='R'; s.tel.rpm=1100+au*320; s.tel.wheelTorque=drive*c.wheelR;
+    }
+    else {
+      // Automatic gearing keeps the engine in its torque band.
+      const ratio = au / (c.vmax / Math.pow(1.38,5));
+      const gear = clamp(1 + Math.floor(Math.log(Math.max(1,ratio)) / Math.log(1.38)), 1, 6);
+      const rpm = clamp(7400 * ratio / Math.pow(1.38,gear-1), 1100, 7400);
+      const torque = c.Fmax * c.wheelR * (1 - .14 * Math.pow((rpm-5500)/4500,2));
+      s.tel.gear = gear; s.tel.rpm = rpm; s.tel.wheelTorque = torque;
+      drive = s.thr * Math.min(torque / c.wheelR + boostF, c.P * boostP / Math.max(s.u, 1)) * (s.u < 0 ? .5 : 1);
+    }
     // traction control (assist): hold wheel force just under what the driven tyres can transmit
-    const driven = c.layout === 'RWD' ? capR : c.layout === 'FWD' ? capF : capF * c.awdFront + capR * (1 - c.awdFront);
-    if (A > 0 && drive > 0 && s.u > 2) drive = Math.min(drive, driven * (1.18 - .22 * A));
+    const share = c.driveShare;
+    const driven = Math.min(share ? capF / share : Infinity, share < 1 ? capR / (1-share) : Infinity);
+    if (level && opt.tc !== false && drive > 0) drive = Math.min(drive, driven * (.99 - .06 * level));
     // drift assist: past ~25 degrees of slide the throttle is feathered automatically, so a held-down key keeps the angle instead of spinning
     const betaAbs = Math.abs(au > 4 ? Math.atan2(s.v, au) : 0);
     if (A > 0 && drive > 0 && betaAbs > .42) drive *= clamp(1 - A * (betaAbs - .42) / .30, .15, 1);
@@ -142,13 +166,13 @@ const Phys = (() => {
     if (!reverse && s.brk > .01 && s.u > .3) {
       const tot = s.brk * c.brakeMax * (.35 + .65 * Math.min(1, s.u / 4));
       brakeF = tot * d.bias; brakeR = tot * (1 - d.bias);
-      if (A > 0) { brakeF = Math.min(brakeF, capF * .97); brakeR = Math.min(brakeR, capR * .97); }        // ABS
+      if (level && opt.abs !== false) { brakeF = Math.min(brakeF, capF * .97); brakeR = Math.min(brakeR, capR * .97); }        // ABS
     } else if (!reverse && s.brk > .01 && s.u < -.3) { brakeF = brakeR = s.brk * m * 6; }
     if (hb > .01 && au > .3) brakeR += hb * capR * .55;
     // split drive between the axles
-    const sD = c.layout === 'RWD' ? [0, 1] : c.layout === 'FWD' ? [1, 0] : [c.awdFront, 1 - c.awdFront];
+    // Share is fixed by the differential.
     const dirU = sgn;
-    let reqF = sD[0] * drive - dirU * brakeF, reqR = sD[1] * drive - dirU * brakeR;
+    let reqF = share * drive - dirU * brakeF, reqR = (1-share) * drive - dirU * brakeR;
     // friction circle: whatever longitudinal force is used is not available sideways
     let usageF = Math.abs(reqF) / capF, usageR = Math.abs(reqR) / capR, spinF = false, spinR = false, lockF = false, lockR = false;
     let FxF = reqF, FxR = reqR;
@@ -183,7 +207,7 @@ const Phys = (() => {
     // assist: yaw-rate limiter. A car cannot turn its velocity faster than the tyres allow, so a yaw rate far beyond that
     // is a spin, not a drift. The excess is damped; drift-sized rotation (up to ~1.6x the grip-limited rate) is left alone.
     if (A > 0 && au > 6) {
-      const rMax = 1.6 * c.mu * surf.mu * G * (1 + Fdn / W) / au, ex = Math.abs(s.r) - rMax;
+      const rMax = 1.6 * mu * G * (1 + Fdn / W) / au, ex = Math.abs(s.r) - rMax;
       if (ex > 0) Mz += -Math.sign(s.r) * c.Iz * (A * 22) * ex;
     }
 
@@ -203,10 +227,10 @@ const Phys = (() => {
     const ayRight = -s.ay;                                            // lateral accel toward the car's right
     const rollGain = .060 / d.susp;
     const rollT = clamp((opt.rollStyle === 'real' ? -1 : 1) * ayRight / G * rollGain, -.13, .13);
-    const heaveT = (.012 + .000028 * Math.max(0, au * au * d.clA / 4) / d.susp) + clamp(-s.ax / G * .01, -.01, .01);
+    const heaveT = -road + (.012 + .000028 * Math.max(0, au * au * d.clA / 4) / d.susp) + clamp(-s.ax / G * .01, -.01, .01);
     s.pv += ((pitchT - s.pitch) * K - s.pv * Cd) * dt; s.pitch += s.pv * dt;
     s.rvv += ((rollT - s.roll) * K - s.rvv * Cd) * dt; s.roll += s.rvv * dt;
-    s.hv += ((heaveT - s.heave) * K * 1.4 - s.hv * Cd * 1.2) * dt; s.heave += s.hv * dt;
+    s.hv += ((heaveT - s.heave) * K * 1.4 - s.hv * Cd * 1.2) * dt; s.heave = clamp(s.heave + s.hv * dt, -.09, .115);
 
     /* ----- wheels: front spins with the road, driven rear spins faster under wheelspin, locks under the handbrake ----- */
     const wF = s.u / c.wheelR;
@@ -224,7 +248,11 @@ const Phys = (() => {
     T.slipR = Math.max(0, Math.abs(s.aR) / d.alphaPeak - 1);
     T.spinR = spinR; T.spinF = spinF; T.lockR = lockR; T.lockF = lockF;
     T.latG = s.ay / G; T.lonG = s.ax / G; T.yawRate = s.r; T.FzF = FzF; T.FzR = FzR;
-    T.surf = surf.name; T.mu = c.mu * surf.mu;
+    T.surf = surf.name; T.mu = mu;
+    const wear = dt * Math.min(1, au / 25) * (c.compound === 'Track' ? .003 : .002);
+    s.wearF = Math.min(1,s.wearF + wear * Math.min(2,T.slipF + Number(spinF || lockF)));
+    s.wearR = Math.min(1,s.wearR + wear * Math.min(2,T.slipR + Number(spinR || lockR)));
+    T.condition = 1 - Math.max(s.wearF,s.wearR);
     T.drifting = (Math.abs(beta) > .17 && au > 9) || (T.slipR > .35 && au > 9);
     T.skid = Math.max(T.drifting ? Math.min(1.5, Math.abs(beta) * 2.2) : 0, T.slipR * .7, T.slipF * .5, spinR ? .8 : 0, lockR && au > 8 ? 1 : 0, lockF && au > 8 ? .8 : 0);
     T.drive = drive; T.power = Math.max(0, drive * s.u) / 1000;

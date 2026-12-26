@@ -128,6 +128,14 @@
         </div>
       </div>
       <div class="settings-row" style="margin-top:6px">
+        <span>Driving aids</span>
+        <div class="toggle-group" id="aids">
+          <button class="toggle-btn" data-key="abs">ABS</button>
+          <button class="toggle-btn" data-key="tc">Traction</button>
+          <button class="toggle-btn" data-key="stability">Stability</button>
+        </div>
+      </div>
+      <div class="settings-row">
         <span>↔️ Body roll</span>
         <div class="toggle-group" id="rollToggle">
           <button class="toggle-btn" data-val="arcade" onclick="setRollPref('arcade')">Lean in</button>
@@ -210,7 +218,7 @@
         <i class="xp"><u id="profBar"></u></i>
       </span>
     </button>
-    <div class="res-pill res-pill--coin"><span class="res-ico">🪙</span><b id="coins">0</b><button class="plus" type="button" onclick="showDailyRewards()" aria-label="Free coins">＋</button></div>
+    <div class="res-pill res-pill--coin"><span class="res-ico">◉</span><b id="coins">0</b><button class="plus" type="button" onclick="showDailyRewards()" aria-label="Free coins">＋</button></div>
     <div class="res-pill res-pill--gem"><span class="res-ico">💎</span><b id="gems">0</b><button class="plus" type="button" onclick="gemInfo()" aria-label="About gems">＋</button></div>
     <button id="loginBtn" class="signin-chip" type="button" onclick="showAuthUI()">🔐 Sign In</button>
     <div id="userDisplay" hidden></div>
@@ -261,6 +269,7 @@
   <section class="menu-main" id="menuMain">
 
     <div class="hero">
+      <div class="vehicle-caption"><small id="showstats"></small><strong id="showcar"></strong></div>
       <h1 class="hero-title"><span class="h1">APEX</span><span class="h2">VELOCITY</span></h1>
       <p class="hero-tag"><i></i><em>Drive</em><b>•</b><em>Race</em><b>•</b><em>Win</em><i></i></p>
       <div class="hero-pills">
@@ -493,6 +502,15 @@ function refreshSettingsUI(){
     b.classList.toggle('active', b.dataset.val===(Save.d.gfx||'high'));
   });
   document.querySelectorAll('#physToggle .toggle-btn').forEach(b=>b.classList.toggle('active', b.dataset.val===(Save.d.physics==='classic'?'classic':'sim')));
+  document.querySelectorAll('#aids button').forEach(b=>{
+    const key=b.dataset.key, on=Save.d.assist!==0 && Save.d[key]!==false;
+    b.classList.toggle('active',on);
+    b.setAttribute('aria-pressed',String(on));
+    b.onclick=()=>{
+      if(Save.d.assist===0){Save.d.assist=.7;Save.d.abs=Save.d.tc=Save.d.stability=false;}
+      Save.d[key]=!on;Save.store();refreshSettingsUI();
+    };
+  });
   {const A=Save.d.assist==null?(('ontouchstart' in window)?0.95:0.7):Save.d.assist;
    document.querySelectorAll('#assistToggle .toggle-btn').forEach(b=>b.classList.toggle('active', Math.abs(parseFloat(b.dataset.val)-A)<.2&&(A===0?parseFloat(b.dataset.val)===0:parseFloat(b.dataset.val)>0)&&(Math.abs(parseFloat(b.dataset.val)-A)===Math.min(...[0,0.7,0.95].map(v=>Math.abs(v-A))))));}
   document.querySelectorAll('#rollToggle .toggle-btn').forEach(b=>b.classList.toggle('active', b.dataset.val===(Save.d.rollStyle==='real'?'real':'arcade')));
@@ -520,7 +538,7 @@ function setGfx(val){
   refreshSettingsUI();
 }
 function setPhys(v){Save.d.physics=v;Save.store();refreshSettingsUI();}
-function setAssistPref(v){Save.d.assist=v;Save.store();refreshSettingsUI();}
+function setAssistPref(v){Save.d.assist=v;Save.d.abs=Save.d.tc=Save.d.stability=v>0;Save.store();refreshSettingsUI();}
 function setRollPref(v){Save.d.rollStyle=v;Save.store();refreshSettingsUI();}
 function setSoundOn(){
   if(typeof Sound!=='undefined'){Sound.init();Sound.mute(false);}

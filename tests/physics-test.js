@@ -125,5 +125,26 @@ for (const car of CARS) {
 }
 ok('no NaN / blow-up in any scenario for all cars', true);
 
+console.log('\n== 9. Independent aids, tyre condition and suspension');
+{
+  const c = Phys.config(CARS[0], stats(CARS[0]));
+  function sample(opt, input = {}, initial = {}, config = c) {
+    const s = Object.assign(Phys.create(), {u:35}, initial);
+    Phys.step(s, config, {throttle:0, brake:0, steer:0, ...input}, {assist:.7, ...opt}, DT);
+    return s;
+  }
+  const loose = {surf:Phys.SURF.grass, stability:false};
+  const braking = abs => sample({...loose,abs},{brake:1},{brk:1}).tel;
+  ok('ABS prevents front lock with stability off', braking(false).lockF && !braking(true).lockF);
+  const launch = tc => sample({...loose,tc},{throttle:1},{thr:1,u:8}).tel;
+  ok('TC controls rear wheelspin independently', launch(false).spinR && !launch(true).spinR);
+  const front = sample({...loose,tc:false},{throttle:1},{thr:1,u:8},{...c,layout:'FWD',driveShare:1}).tel;
+  ok('FWD sends launch torque to front tyres',front.spinF && !front.spinR);
+  ok('wet speed penalty',sample({wet:1}).tel.mu < sample({wet:1},{},{u:5}).tel.mu);
+  ok('worn tyres reduce braking',sample(loose,{brake:1},{brk:1,wearF:1,wearR:1}).u > sample(loose,{brake:1},{brk:1}).u);
+  ok('kerb excites the spring',sample({kerb:true}).hv < sample({}).hv);
+  ok('new race restores tyres',Phys.create().wearR === 0 && sample(loose,{handbrake:1},{hb:1}).wearR>0);
+}
+
 console.log('\n' + (fail ? 'FAILED ' + fail + ', ' : 'ALL OK, ') + pass + ' passed');
 process.exit(fail ? 1 : 0);

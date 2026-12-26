@@ -12,53 +12,14 @@
   const canvas = document.getElementById('particles');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-  let W = 0, H = 0, particles = [], sky = null;
+  let W = 0, H = 0, particles = [];
   const PARTICLE_COUNT = 46;
-
-  function rnd(seed) { let x = Math.sin(seed * 127.1) * 43758.5453; return x - Math.floor(x); }
-
-  // Neon skyline + moon are drawn once into an off-screen canvas, then blended in "lighter" mode,
-  // so they only add light and can never cover the 3D car.
-  function buildSky() {
-    sky = document.createElement('canvas'); sky.width = W; sky.height = H;
-    const c = sky.getContext('2d');
-    const base = H * .44, x0 = W * .42;
-    // moon
-    const mx = W * .60, my = H * .16, mr = Math.max(16, H * .035);
-    let g = c.createRadialGradient(mx, my, mr * .2, mx, my, mr * 5);
-    g.addColorStop(0, 'rgba(190,210,255,.55)'); g.addColorStop(.25, 'rgba(120,150,255,.18)'); g.addColorStop(1, 'rgba(60,80,200,0)');
-    c.fillStyle = g; c.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
-    c.fillStyle = 'rgba(225,235,255,.85)'; c.beginPath(); c.arc(mx, my, mr, 0, 7); c.fill();
-    c.fillStyle = 'rgba(120,140,190,.35)';
-    for (const [dx, dy, r] of [[-.35, -.2, .22], [.25, .15, .3], [-.1, .4, .15]]) { c.beginPath(); c.arc(mx + dx * mr, my + dy * mr, r * mr, 0, 7); c.fill(); }
-    // buildings
-    let x = x0, n = 0;
-    while (x < W) {
-      const bw = W * (.018 + rnd(n + 1) * .028), tall = rnd(n + 9);
-      const bh = H * (.07 + tall * tall * .27) * (1 - Math.max(0, (x - W * .78)) / W * .5);
-      const hue = rnd(n + 3) < .5 ? '34,211,238' : (rnd(n + 4) < .5 ? '168,85,247' : '244,114,182');
-      const top = base - bh;
-      const fade = c.createLinearGradient(0, top, 0, base);
-      fade.addColorStop(0, `rgba(${hue},.20)`); fade.addColorStop(1, `rgba(${hue},0)`);
-      c.fillStyle = fade; c.fillRect(x, top, bw, bh);
-      c.strokeStyle = `rgba(${hue},.55)`; c.lineWidth = 1; c.strokeRect(x + .5, top + .5, bw, bh);
-      if (rnd(n + 7) < .35) { c.beginPath(); c.moveTo(x + bw / 2, top); c.lineTo(x + bw / 2, top - H * .04); c.stroke(); }   // antenna
-      const cols = Math.max(2, Math.floor(bw / 7)), rows = Math.floor(bh / 9);
-      for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
-        if (rnd(n * 31 + r * 7 + k) < .42) {
-          c.fillStyle = rnd(n + r + k * 3) < .5 ? 'rgba(255,214,140,.65)' : 'rgba(150,215,255,.6)';
-          c.fillRect(x + 3 + k * ((bw - 6) / cols), top + 5 + r * 9, 3, 4);
-        }
-      }
-      x += bw + W * .004; n++;
-    }
-  }
 
   function resize() {
     W = canvas.width = window.innerWidth;
     H = canvas.height = window.innerHeight;
     particles = Array.from({ length: PARTICLE_COUNT }, createParticle);
-    buildSky();
+
   }
   function createParticle() {
     return { x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .3, vy: -.15 - Math.random() * .4,
@@ -71,7 +32,7 @@
     const inLobby = lobbyEl && !lobbyEl.hidden && lobbyEl.style.display !== 'none';
     if (!inLobby) { requestAnimationFrame(tick); return; }
     ctx.globalCompositeOperation = 'lighter';
-    if (sky && window.homeView !== 'garage' && W / H > 1.25) { ctx.globalAlpha = .62; ctx.drawImage(sky, 0, 0); }
+
     for (const p of particles) {
       p.x += p.vx; p.y += p.vy;
       if (p.y < -4 || p.x < -4 || p.x > W + 4) { p.x = Math.random() * W; p.y = H + 4; p.vy = -.15 - Math.random() * .4; p.vx = (Math.random() - .5) * .3; }

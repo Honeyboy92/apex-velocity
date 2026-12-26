@@ -88,6 +88,7 @@ const Lab = (() => {
     if (!q) return;
     q.innerHTML =
       '<div class="lab-row"><span>Speed</span><b>' + Math.round(Math.abs(p.vf) * 3.6) + ' km/h</b></div>' +
+      '<div class="lab-row"><span>Tyres</span><b>' + c.compound + ' · ' + Math.round(100*(t.condition??1)) + '%</b></div>' +
       '<div class="lab-row"><span>Surface</span><b>' + (t.surf || '') + ' · grip ×' + f(t.mu / (c.mu || 1), 2) + '</b></div>' +
       '<div class="lab-row"><span>Lateral / long. g</span><b>' + f(t.latG, 2) + ' / ' + f(t.lonG, 2) + '</b></div>' +
       '<div class="lab-row"><span>Slip angle (body)</span><b>' + f(Math.abs(t.beta || 0) * 57.3, 0) + '°</b></div>' +

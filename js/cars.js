@@ -67,6 +67,7 @@ function buildCar(gl,spec,opt={}){
     [mid+.15,W*.78,s.hood-.08,R0+.02,W*.53],[cf-.3,W*.77,s.hood-.08,R0-.07,W*.52],[cf+.2,W*.75,s.hood-.08,(R0+s.hood)/2-.03,W*.56],[cf+.68,W*.68,s.hood-.1,s.hood,W*.58]],40);
   const green=cab.map(([z,w,y0,y1,wt])=>mirrorRing([[w,y0,z],[w*.95,y0+(y1-y0)*.45,z],[wt*1.08,y1-.07,z],[wt,y1-.018,z],[wt*.6,y1+.008,z],[0,y1+.02,z]]));
   surface(body,green,(i,k)=>{const j=Math.min(k,9-k),roof=j>=3&&i>10&&i<28,pillar=(j===2&&i>8&&i<31)||(j<2&&i>18&&i<21);return roof||pillar?[white,1]:[glass,3];});
+  const mirrors = [new Mesh(),new Mesh()];
   // ---- fine detail, laid on the body surface ----
   const zs=shell.map(r=>r[0][2]);
   const at=(z,k)=>{let i=0;while(i<zs.length-2&&zs[i+1]<z)i++;const t=clamp((z-zs[i])/(zs[i+1]-zs[i]||1),0,1);return V.lerp(shell[i][k],shell[i+1][k],t);};
@@ -95,7 +96,7 @@ function buildCar(gl,spec,opt={}){
     ribbon(steps(cf+.62,L*.92,14).map(z=>{const p=at(z,K(8));return [p[0],p[1]+.012,p[2]];}),.012,line,0,[0,1,0]);
     body.box(sx*W*.78,.30,L-.12,.26,.025,.14,black,5);
     ribbon([[sx*(W*.58-.19),s.nose-.03,L+.02],[sx*(W*.58+.14),s.nose-.015,L-.025],[sx*(W*.58+.2),s.nose+.07,L-.09]],.022,[.75,.92,1],2,[0,0,1]);
-    body.box(sx*(W+.06),s.hood+.14,cf+.155,.17,.085,.012,[.25,.35,.45],3);
+    mirrors[sx>0?1:0].box(sx*(W+.06),s.hood+.14,cf+.155,.17,.085,.012,[.25,.35,.45],3);
   }
   // hood shut line, grille mesh, plates, wipers, roof fin, third brake light
   ribbon(steps(-.78,.78,10).map(x=>{const p=at(cf+.62,8);return [x*Math.abs(p[0])*1.3,p[1]+.02,cf+.64];}),.012,line,0,[0,1,0]);
@@ -117,7 +118,7 @@ function buildCar(gl,spec,opt={}){
     body.quad([hx-.2,hy-.05,hz+.01],[hx+.2,hy-.03,hz-.04],[hx+.18,hy+.045,hz-.09],[hx-.18,hy+.03,hz-.05],[.93,.96,1],2);
     body.box(k*W*.52,s.deck*.90-.14,-L-.02,W*.42,.05,.04,[1,.08,.05],2);
     body.cylX(k*W*.3,.38,-L-.03,.1,.05,[.7,.72,.76],5,16);body.cylX(k*W*.3,.38,-L-.035,.065,.06,black,0,16);
-    body.box(k*(W*.82),s.hood+.1,cf+.2,.52,.06,.09,black);body.box(k*(W+.06),s.hood+.14,cf+.22,.2,.11,.13,white,1);
+    const mirror=mirrors[k>0?1:0];mirror.box(k*(W*.82),s.hood+.1,cf+.2,.52,.06,.09,black);mirror.box(k*(W+.06),s.hood+.14,cf+.22,.2,.11,.13,white,1);
   }
   if(spec.id==='veloce'||spec.id==='marinelli'||spec.id==='aquila') for(let i=0;i<5;i++) body.box(0,s.deck+.035,-L*.52-i*.14,W*.75,.02,.06,black);
   if(spec.id==='stallion') for(const k of [-1,1]){body.box(k*.2,s.hood+.055,L*.55,.14,.012,L*.55,[.95,.95,.97],0);body.box(0,s.hood+.07,L*.45,.6,.07,.6,black);}
@@ -157,7 +158,12 @@ function buildCar(gl,spec,opt={}){
     wing.quad([k*.6,.015,.1],[k*2.1,.015,-.35],[k*2.1,.015,-.45],[k*.6,.015,-.02],[.1,.9,1],2);
     wing.cylX(k*.9,-.04,-.6,.12,.3,[.3,.32,.36],5,10);
   }
-  return {body:body.build(gl),wheel:wheel.build(gl),glow:glow.build(gl),wing:wing.build(gl),shadow:shadow.build(gl),spec,wz,wx:W-.11};
+  const scrape=new Mesh();
+  for(let j=0;j<6;j++){
+    const z=.21*Math.sin(j*3.8);
+    scrape.box(W+.005,.41+j*.025,z,.014,.012,.45+.13*j,j%2?black:[.54,.55,.57],5);
+  }
+  return {left:mirrors[0].build(gl),right:mirrors[1].build(gl),scrape:scrape.build(gl),body:body.build(gl),wheel:wheel.build(gl),glow:glow.build(gl),wing:wing.build(gl),shadow:shadow.build(gl),spec,wz,wx:W-.11};
 }
 function surfaceRev(mesh,prof,seg,col){ // lathe around the wheel axle
   for(let i=0;i<seg;i++)for(let j=0;j<prof.length-1;j++){
@@ -165,15 +171,29 @@ function surfaceRev(mesh,prof,seg,col){ // lathe around the wheel axle
     const N=(a,q)=>{const t=a/seg*6.2832,A=prof[Math.max(0,q-1)],B=prof[Math.min(prof.length-1,q+1)];return V.norm([-(B[1]-A[1]),(B[0]-A[0])*Math.sin(t),(B[0]-A[0])*Math.cos(t)]);};
     for(const [a,q] of [[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]])mesh.v(P(a,q),N(a,q),col,0);}
 }
-function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing','shadow']){gl.deleteBuffer(c[k].buf);gl.deleteVertexArray(c[k].vao);}}
+function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing','shadow','left','right','scrape']){gl.deleteBuffer(c[k].buf);gl.deleteVertexArray(c[k].vao);}}
 
 // st: {pos:[x,y,z], h, pitch, roll, spin, steer, paint, finish, wing, neonOn, mirror, squat}
 function drawCar(R,car,st){
   let base=M.trs([st.pos[0],st.pos[1]-(st.squat||0),st.pos[2]],st.h,st.pitch||0,st.roll||0);
   if(st.mirror) base=M.mul(M.trs([0,0,0],0,0,0,[1,-1,1]),base);
   if(!st.mirror){R.blend(true,false,.2);R.gl.depthMask(false);R.draw(car.shadow,M.trs([st.pos[0],0,st.pos[2]],st.h));R.gl.depthMask(true);R.blend(false);}
+  const left=st.leftHit||0,right=st.rightHit||0;
+  if(left || right){
+    // Compress the shell toward the intact sill. Wheel hubs stay on their original track.
+    base=M.mul(base,M.trs([(left-right)*.045,0,0],0,0,0,[1-.045*(left+right),1,1]));
+    for(const side of [-1,1])if((side<0?left:right)>.015)
+      R.draw(car.scrape,M.mul(base,M.trs([0,0,0],0,0,0,[side,1,1])));
+  }
   R.draw(car.body,base,st.paint,st.finish);
+  if(left<.55)R.draw(car.left,base,st.paint,st.finish);
+  if(right<.55)R.draw(car.right,base,st.paint,st.finish);
+  let hubs=base;
+  if(st.road!=null){
+    hubs=M.trs([st.pos[0],st.pos[1]+(st.pos[1]>0?-.05:st.road),st.pos[2]],st.h,st.pos[1]>0?st.pitch:0,st.pos[1]>0?st.roll:0);
+    if(st.mirror)hubs=M.mul(M.trs([0,0,0],0,0,0,[1,-1,1]),hubs);
+  }
   for(let i=0;i<4;i++){const front=i<2,x=(i%2?1:-1)*car.wx;
-    R.draw(car.wheel,M.mul(base,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0,front?(st.spin||0):(st.spinR!==undefined?st.spinR:(st.spin||0)),0)));}
+    R.draw(car.wheel,M.mul(hubs,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0,front?(st.spin||0):(st.spinR!==undefined?st.spinR:(st.spin||0)),0)));}
   if(st.wing>.02) R.draw(car.wing,M.mul(base,M.trs([0,car.spec.s.deck-.12,-.5],0,0,0,[st.wing,1,1])));
 }
