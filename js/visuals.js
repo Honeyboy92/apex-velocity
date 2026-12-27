@@ -1,7 +1,10 @@
 'use strict';
 // Persist numbers only. The Low preset bypasses the costly offscreen passes.
+const economy=()=>['low','touch'].includes(Save.d.gfx);
+const particleRate=()=>Visual.count*({touch:.2,low:.36,medium:.66,high:1}[Save.d.gfx]||1);
 const Visual=(()=>{
   const options=Save.d.visual??={}, groups=[
+    ['Display',['scale','Render scale',.5,1.2,.05,1],['cap','Max height (px)',360,2160,180,1080],['fps','FPS limit (0 = off)',0,120,15,0],['aa','High MSAA'],['post','Post-processing'],['detail','Texture detail',1,3,1,3]],
     ['Audio',['motor','Engine',0,1,.05,.8],['effects','Effects',0,1,.05,.8],['ambience','Environment',0,1,.05,.65]],
     ['Camera',['height','Chase height (m)',1.55,4,.05,2.35],['shake','Shake',0,1.5,.05,.5],['lag','Follow time (s)',.06,.32,.01,.14]],
     ['Lighting',['pbr','Physical materials'],['ibl','HDR environment'],['shadow','Sun shadows'],['headlights','Headlight shadows'],['resolution','Shadow pixels',512,1536,512,1024],['sunRate','Sun update frames',1,4,1,1]],
@@ -45,10 +48,10 @@ class Lighting {
   // Bake a linear, floating-point latitude/longitude radiance image with a
   // bright solar disc, horizon and city lights. Mips integrate wider lobes.
   bake(env){
-    const g=this.g,key=Save.d.map+Save.d.weather+(env.key==='cycle'?Math.floor(env.tick/60):0);
+    const g=this.g,key=Visual.detail+Save.d.map+Save.d.weather+(env.key==='cycle'?Math.floor(env.tick/60):0);
     if(key===this.skyKey)return;
     this.skyKey=key;this.hdr??=g.createTexture();this.texture(4,this.hdr);
-    const w=256,h=128,data=new Float32Array(w*h*4),sun=V.norm(env.sunDir);
+    const w=32<<Visual.detail,h=w/2,data=new Float32Array(w*h*4),sun=V.norm(env.sunDir);
     const tint=MAP===MAPS.snow?[.93,1.08,1.22]:MAP===MAPS.desert?[1.26,1,.78]:[1,1,1.12];
     for(let i=0;i<w*h;i++){
       const a=((i%w+.5)/w-.5)*Math.PI*2,b=((Math.floor(i/w)+.5)/h-.5)*Math.PI;
@@ -87,8 +90,8 @@ class Lighting {
     const g=this.g,u=this.u,v=Visual,pass=env.pass||0,enabled=!!env.lighting;
     const shadow=enabled&&pass!==1&&env.shadow,water=enabled&&!pass&&env.water;
     g.uniform1i(u.passType,pass);
-    g.uniform4f(u.flags,enabled?v.pbr:0,enabled?v.ibl:0,shadow?1:0,water?1:0);
-    g.uniform4f(u.atmos,enabled&&!pass&&v.fog?v.density:0,v.falloff,v.reach,v.samples);
+    g.uniform4f(u.flags,enabled?v.pbr:0,enabled&&!env.medium?v.ibl:0,shadow?1:0,water?1:0);
+    g.uniform4f(u.atmos,enabled&&!env.medium&&!pass&&v.fog?v.density:0,v.falloff,v.reach,v.samples);
     g.uniform2f(u.fogParams,v.haze,v.range);
     g.uniform1i(u.biome,MAP===MAPS.snow?1:MAP===MAPS.desert?2:0);
     if(enabled){
@@ -108,7 +111,10 @@ class Lighting {
   }
   prepare(c,env,asp){
     const v=Visual,g=this.g,p=race.player,R=this.R;
-    if(!high())return;
+    if(!high()){
+      if(Save.d.gfx==='medium'&&!R.failed){env.lighting=true;env.medium=true;}
+      return;
+    }
     env.lighting=true;this.bake(env);this.frame++;
     const lab=race.mode==='lab',y=terrainY(p.z,env.relief);
     const draw=(target,eye,pass)=>{

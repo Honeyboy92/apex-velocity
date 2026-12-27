@@ -39,14 +39,28 @@ class Post{
   target(w,h){const gl=this.R.gl,t=gl.createTexture(),f=gl.createFramebuffer();gl.bindTexture(gl.TEXTURE_2D,t);gl.texStorage2D(gl.TEXTURE_2D,1,this.format,w,h);
     for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
     gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t,f,w,h};}
-  resize(){const gl=this.R.gl,w=this.R.canvas.width,h=this.R.canvas.height;if(w===this.w&&h===this.h)return;
-    if(this.w){for(const k of ['full','A','B']){gl.deleteTexture(this[k].t);gl.deleteFramebuffer(this[k].f);}gl.deleteFramebuffer(this.ms);this.rb.forEach(r=>gl.deleteRenderbuffer(r));}
+  release(){
+    if(!this.w)return;
+    const gl=this.R.gl;
+    for(const k of ['full','A','B']){gl.deleteTexture(this[k].t);gl.deleteFramebuffer(this[k].f);}
+    gl.deleteFramebuffer(this.ms);this.rb.forEach(r=>gl.deleteRenderbuffer(r));this.w=0;
+  }
+  resize(){const gl=this.R.gl,w=this.R.canvas.width,h=this.R.canvas.height;if(w===this.w&&h===this.h&&this.aa===Visual.aa)return;this.aa=Visual.aa;
+    this.release();
     this.w=w;this.h=h;this.full=this.target(w,h);this.A=this.target(w>>2||1,h>>2||1);this.B=this.target(w>>2||1,h>>2||1);
     this.ms=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms);const supported=gl.getInternalformatParameter(gl.RENDERBUFFER,this.format,gl.SAMPLES);
-    const s=w*h>2100000?0:Array.from(supported).find(n=>n<=4&&gl.getInternalformatParameter(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,gl.SAMPLES).includes(n))||0;
+    const s=!this.aa||w*h>2100000?0:Array.from(supported).find(n=>n<=4&&gl.getInternalformatParameter(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,gl.SAMPLES).includes(n))||0;
     this.rb=[[this.format,gl.COLOR_ATTACHMENT0],[gl.DEPTH_COMPONENT24,gl.DEPTH_ATTACHMENT]].map(([fmt,at])=>{const r=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,r);
       gl.renderbufferStorageMultisample(gl.RENDERBUFFER,s,fmt,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,r);return r;});}
-  begin(high){this.on=high;const gl=this.R.gl;if(high){this.resize();gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms);}else gl.bindFramebuffer(gl.FRAMEBUFFER,null);}
+  begin(high){
+    this.on=!!(high&&Visual.post);const gl=this.R.gl;
+    if(this.on){
+      this.resize();gl.bindFramebuffer(gl.FRAMEBUFFER,this.ms);
+      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE)return;
+      this.R.failed=true;this.on=false;
+    }
+    this.release();gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
   drawSky(eye,tgt,fov,asp,env,time){if(!this.on)return;const gl=this.R.gl,u=this.su,f=V.norm(V.sub(tgt,eye)),r=V.norm(V.cross(f,[0,1,0])),up=V.cross(r,f),t=Math.tan(fov/2);
     gl.useProgram(this.sky);gl.uniform3fv(u.f,f);gl.uniform3fv(u.r,r.map(v=>v*t*asp));gl.uniform3fv(u.u,up.map(v=>v*t));
     gl.uniform3fv(u.sunDir,env.sunDir);gl.uniform3fv(u.sunCol,env.sunCol);gl.uniform3fv(u.sky,env.sky);gl.uniform3fv(u.fog,env.fog);gl.uniform1f(u.time,time);gl.uniform1f(u.cloud,env.wet);

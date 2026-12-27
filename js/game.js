@@ -7,10 +7,10 @@ let world;
 const gl=R.gl, room=buildShowroom(gl), cockpit=buildCockpit(gl);
 const post=new Post(R);
 R.light=new Lighting(R);
-if(Save.d.gfx===undefined)Save.d.gfx=matchMedia('(pointer:coarse)').matches?'low':'high';
-const high=()=>Save.d.gfx==='high';
+if(Save.d.gfx===undefined)Save.d.gfx=matchMedia('(pointer:coarse)').matches?'touch':'low';
+const high=()=>Save.d.gfx==='high'&&!R.failed;
 world=buildWorld(gl);
-function changeMap(id){for(const k in world){gl.deleteBuffer(world[k].buf);gl.deleteVertexArray(world[k].vao);}Save.d.map=MAPS[id]?id:'city';Save.store();setMap(Save.d.map);world=buildWorld(gl);}
+function changeMap(id){for(const k in world){if(world[k].job!=null)cancelIdleCallback(world[k].job);gl.deleteBuffer(world[k].buf);gl.deleteVertexArray(world[k].vao);}Save.d.map=MAPS[id]?id:'city';Save.store();setMap(Save.d.map);world=buildWorld(gl);}
 const LAPS=3, CAMS=['Chase','Cinematic','Cockpit','Hood'];
 const PRIZES=[3000,2000,1400,1000,700,500];
 let state='lobby', viewIdx=Math.max(0,CARS.findIndex(c=>c.id===Save.d.sel)), lobbyCar=null, race=null, camMode=0, clock=0, swapT=1, testDrive=null;
@@ -658,12 +658,12 @@ function drawScene(vp,eye,env,opt){
   const all=[p,...r.ai,...r.traffic,...r.remotes.filter(a=>!a.gone)],st=(c,extra)=>({pos:[c.x,c.y,c.z],h:c.h,paint:c.paint,finish:c.finish,spin:c.spin,steer:c.steer,wing:c.wing,squat:c.squat,roll:c.roll,pitch:c.pitch,spinR:c.spinR,road:c.ph?.road,leftHit:c.leftHit,rightHit:c.rightHit,
     brake:c.brake||c.ph?.brk>.08,reverse:c.vf<-.5,ax:c.ph?.ax,ay:c.ph?.ay,hit:c===p?r.shake:0,
     far:(c.x-eye[0])**2+(c.z-eye[2])**2>45**2,
-    pilot:!extra?.mirror && (c===p||(c.x-eye[0])**2+(c.z-eye[2])**2<32**2)?getLobbyDriver(Save.custom(r.spec.id)):null,...extra});
-  const vis=all.filter(c=>(c.x-eye[0])**2+(c.z-eye[2])**2<220*220&&!(c===p&&opt.hideSelf));
+    pilot:!extra?.mirror && (c===p||(c.x-eye[0])**2+(c.z-eye[2])**2<(economy()?10:32)**2)?getLobbyDriver(Save.custom(r.spec.id)):null,...extra});
+  const vis=all.filter(c=>(c.x-eye[0])**2+(c.z-eye[2])**2<(economy()?125:220)**2&&!(c===p&&opt.hideSelf));
   if(r.mode==='lab'){const L=Lab.mesh;R.draw(L.ground);R.draw(L.patches);R.draw(L.lines);FX.marksDraw(R,gl);
     if(!opt.hideSelf)drawCar(R,p.model,st(p));R.blend(true,true);gl.depthMask(false);R.draw(p.model.glow,M.trs([p.x,0,p.z],p.h));gl.depthMask(true);R.blend(false);FX.draw(R,gl);return;}
-  if(env.wet>0&&!opt.lite)for(const c of vis)drawCar(R,c.model,st(c,{mirror:true}));
-  if(env.wet>0&&!opt.lite)R.blend(true,false,.9);R.draw(world.road);R.blend(false);
+  if(!economy()&&env.wet>0&&!opt.lite)for(const c of vis)drawCar(R,c.model,st(c,{mirror:true}));
+  if(!economy()&&env.wet>0&&!opt.lite)R.blend(true,false,.9);R.draw(world.road);R.blend(false);
   R.draw(world.ground);R.draw(world.city);R.draw(world.deco);R.draw(world.pads);FX.marksDraw(R,gl);
   for(const c of r.coins)if(!c.gone&&(c.x-eye[0])**2+(c.z-eye[2])**2<200*200)R.draw(world.coin,M.trs([c.x,c.y+Math.sin(clock*3+c.x)*.12,c.z],clock*3));
   for(const c of vis)drawCar(R,c.model,st(c));
@@ -683,7 +683,7 @@ function drawScene(vp,eye,env,opt){
       dot(...local(p,-r.spec.s.len/2-.14-t*.58,.36+t*t*.14,s*r.spec.s.w*.15),[.62,.66,.73],.09*(1-t),.075+t*.18);
     }
   }
-  if(Visual.particles&&(r.boosting||r.flight)&&!opt.hideSelf)for(let i=0;i<46*Visual.count;i++){const k=Math.random(),s=(i%2?1:-1)*p.model.spec.s.w*.15,
+  if(Visual.particles&&(r.boosting||r.flight)&&!opt.hideSelf)for(let i=0;i<46*particleRate();i++){const k=Math.random(),s=(i%2?1:-1)*p.model.spec.s.w*.15,
     q=local(p,-p.model.spec.s.len/2-.1-k*1.5,.4+(Math.random()-.5)*.12*k,s);dot(...q,k<.3?[.25,.55,1]:[1,.45,.08],(1-k)*.8,.45*(1-k*.6));}
   for(const t of r.traffic){if((t.x-eye[0])**2+(t.z-eye[2])**2>150*150)continue;const L2=t.model.spec.s.len/2,W2=t.model.spec.s.w/2;
     if(t.brake)for(const s of [-.5,.5])dot(...local(t,-L2-.1,.8,s*W2*1.4),[1,.05,.02],.95,.55);
@@ -700,7 +700,7 @@ function drawRain(env,eye){
   if(!Visual.particles||!env.rain||inTunnel(race))return;
   if(MAP===MAPS.snow&&race.mode!=='lab'){
     const flakes=precipitation;let offset=0;
-    for(let i=0;i<650*env.rain*Visual.count;i++){
+    for(let i=0;i<650*env.rain*particleRate();i++){
       const t=clock+i;
       flakes[offset++]=eye[0]+(i*17.33)%46-23+Math.sin(t)+env.wind[0]*Math.sin(clock);
       flakes[offset++]=15-(clock*3*Visual.velocity+i*2.73)%15;
@@ -710,7 +710,7 @@ function drawRain(env,eye){
     }
     if(offset)R.particles(flakes,gl.POINTS,true,false,offset/8);return;
   }
-  const out=precipitation,n=Math.floor(900*env.rain*Visual.count),p=race.player,vx=Math.sin(p.h)*p.vf*.02,vz=Math.cos(p.h)*p.vf*.02;
+  const out=precipitation,n=Math.floor(900*env.rain*particleRate()),p=race.player,vx=Math.sin(p.h)*p.vf*.02,vz=Math.cos(p.h)*p.vf*.02;
   for(let i=0;i<n;i++){const a=(i*127.1)%50-25,b=(i*311.7)%50-25,y=18-((clock*22*Visual.velocity+i*7.3)%18);
     for(let j=0;j<2;j++){
       let o=i*16+j*8;
@@ -725,7 +725,11 @@ function drawRace(dt){
   const env={...climate(r),clock};
   if(inTunnel(r))env.wet=0;
   const c=camera(dt),proj=M.persp(c.fov,W/H,.08,900),vp=M.mul(proj,M.look(c.eye,c.tgt));r.vp=vp;
-  post.on=high();R.light.prepare(c,env,W/H);
+  post.on=high()&&Visual.post;
+  try{R.light.prepare(c,env,W/H);}catch(e){
+    console.warn('Lighting fallback',e);R.failed=true;gl.disable(gl.POLYGON_OFFSET_FILL);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  }
   post.begin(high());
   gl.viewport(0,0,W,H);gl.clearColor(env.fog[0],env.fog[1],env.fog[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   post.drawSky(c.eye,c.tgt,c.fov,W/H,env,clock);
@@ -811,6 +815,8 @@ function hud(){
 
 let last=performance.now();
 function loop(now){
+  const limit=Visual.fps||({touch:30,low:60}[Save.d.gfx]||0);
+  if(limit&&now-last<1000/limit-.65){requestAnimationFrame(loop);return;}
   const dt=Math.min(.1,(now-last)/1000);last=now;R.resize();
   if(state==='lobby'){clock+=dt;drawLobby(dt);}
   else if(state==='podium'){clock+=dt;Podium.frame(dt);}

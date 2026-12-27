@@ -57,10 +57,28 @@ class Mesh {
       for(const i of indices)for(let j=0;j<30;j++)data[dest++]=src[i+j];
     }
     this.d=data;
-    return {...this.build(gl),ranges};
+    if(typeof requestIdleCallback!=='function')return {...this.build(gl),ranges};
+    const mesh={...this.build(gl,true),ranges};
+    // Visible cells upload on demand. Stage distant ones between frames.
+    let pending=ranges.length;
+    mesh.ensure=cell=>{
+      if(cell.loaded)return;
+      gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buf);
+      gl.bufferSubData(gl.ARRAY_BUFFER,cell.start*40,data,cell.start*10,cell.count*10);
+      cell.loaded=true;
+      if(--pending===0)mesh.ensure=null;
+    };
+    let cursor=0;
+    const pump=deadline=>{
+      if(!mesh.ensure)return;
+      do{mesh.ensure(ranges[cursor++]);}while(mesh.ensure&&cursor<ranges.length&&deadline.timeRemaining()>4);
+      if(mesh.ensure)mesh.job=requestIdleCallback(pump);
+    };
+    mesh.job=requestIdleCallback(pump);
+    return mesh;
   }
-  build(gl){const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
-    gl.bufferData(gl.ARRAY_BUFFER,this.d instanceof Float32Array?this.d:new Float32Array(this.d),gl.STATIC_DRAW);
+  build(gl,defer=false){const vao=gl.createVertexArray(),buf=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,defer?this.d.byteLength:this.d instanceof Float32Array?this.d:new Float32Array(this.d),gl.STATIC_DRAW);
     [[0,3,0],[1,3,12],[2,3,24],[3,1,36]].forEach(([i,s,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,40,o);});
     gl.bindVertexArray(null);return {vao,buf,n:this.d.length/10};}
 }
@@ -227,12 +245,34 @@ const PFS=`#version 300 es
 precision mediump float;in vec4 C;uniform float round_;out vec4 o;
 void main(){float a=1.;if(round_>.5){a=smoothstep(.5,0.,length(gl_PointCoord-.5));}o=vec4(C.rgb,C.a*a);}`;
 
+// Direct-to-screen path for small GPUs. No texture fetches or fog ray marching.
+const SIMPLE_FS=`#version 300 es
+precision highp float;in vec3 W,N,C;flat in int T;out vec4 o;
+uniform vec3 eye,sunDir,sunCol,sky,ground,fogCol,paint,lamp;
+uniform float fogD,wet,alpha,time,dim;
+void main(){
+ vec3 v=normalize(eye-W),n=normalize(N);if(dot(n,v)<0.)n=-n;
+ vec3 c=T==1?paint:C;
+ float f=1.-clamp(dot(v,n),0.,1.);
+ c*=mix(ground,sky,n.y*.5+.5)+sunCol*max(dot(n,sunDir),0.);
+ if(T==1||T==3||T==5)c+=sky*(.13+f*f*.67)+sunCol*pow(max(dot(reflect(-v,n),sunDir),0.),40.);
+ if(T==2)c=C*1.22;
+ if(T==4)c=mix(c,sky,.19*wet);
+ if(T==7&&fract((W.x+W.z)*.35)>.36&&fract(W.y*.33)>.39)c+=vec3(1.,.81,.51)*(1.-dim);
+ if(T==9)c=mix(C,sky,.47+sin(W.z*1.4+W.x*.42+time)*.09);
+ if(T==6){o=vec4(C,alpha*.2);return;}
+ o=vec4(mix(c,fogCol,smoothstep(50.,460.,length(eye-W))*max(.8,fogD*150.)),alpha);
+}`;
 class Renderer {
   constructor(canvas){
-    const gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});
+    const gl=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
     if(!gl) throw new Error('WebGL2 is not available on this device');
-    this.gl=gl;this.canvas=canvas;this.prog=this.program(VS,FS);this.pprog=this.program(PVS,PFS);this.u={};
+    this.gl=gl;this.canvas=canvas;this.simple=this.program(VS,SIMPLE_FS);
+    try{this.full=this.program(VS,FS);}catch(error){console.warn(error);this.failed=true;this.full=this.simple;}
+    this.prog=this.full;this.pprog=this.program(PVS,PFS);this.u={};
     for(const k of ['vp','model','eye','sunDir','sunCol','sky','ground','fogCol','paint','lamp','fogD','wet','alpha','finish','time','dim','relief','wind']) this.u[k]=gl.getUniformLocation(this.prog,k);
+    this.fullU=this.u;
+    this.simpleU=Object.fromEntries(Object.keys(this.u).map(k=>[k,gl.getUniformLocation(this.simple,k)]));
     this.pu={relief:gl.getUniformLocation(this.pprog,'relief'),vp:gl.getUniformLocation(this.pprog,'vp'),px:gl.getUniformLocation(this.pprog,'px'),round:gl.getUniformLocation(this.pprog,'round_')};
     this.pvao=gl.createVertexArray();this.pbuf=gl.createBuffer();gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,this.pbuf);
     [[0,3,0],[1,4,12],[2,1,28]].forEach(([i,s,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,32,o);});
@@ -242,10 +282,13 @@ class Renderer {
     for(const [t,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);
       if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}
     gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));return p;}
-  resize(){const d=Math.min(window.devicePixelRatio||1,1.6),w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);
+  resize(){const d=Math.min(Visual.cap/Math.max(innerHeight,1),Math.min(window.devicePixelRatio||1,1.6)*Visual.scale*({touch:.55,low:.7,medium:.86,high:1}[Save.d.gfx]||1)),w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);
     if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}}
-  begin(vp,eye,env){const gl=this.gl,u=this.u;this.vp=vp;this.eye=eye;gl.useProgram(this.prog);
-    this.light?.bind(env,eye);
+  begin(vp,eye,env){
+    const lite=economy()||this.failed;
+    this.prog=lite?this.simple:this.full;this.u=lite?this.simpleU:this.fullU;
+    const gl=this.gl,u=this.u;this.vp=vp;this.eye=eye;gl.useProgram(this.prog);
+    if(!lite)this.light?.bind(env,eye);
     this.relief=env.relief||0;gl.uniform2fv(u.wind,env.wind||[0,0]);
     gl.uniform1f(u.relief,this.relief);gl.uniform1f(u.time,env.clock||0);
     gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.sunDir,V.norm(env.sunDir));gl.uniform3fv(u.sunCol,env.sunCol);
@@ -258,8 +301,11 @@ class Renderer {
     if(mesh.ranges){
       for(const cell of mesh.ranges){
         const dx=cell.x-this.eye[0],dz=cell.z-this.eye[2];
-        if(dx*dx+dz*dz>1100*1100)continue;
+        if(dx*dx+dz*dz>(this.prog===this.simple?660*660:1100*1100))continue;
+        const fw=dx*this.vp[3]+dz*this.vp[11];
+        if(this.vp[15]!==1 && Math.abs(dx*this.vp[0]+dz*this.vp[8])>fw+210*(1+Math.hypot(this.vp[0],this.vp[8])))continue;
         if(dx*this.vp[3]+dz*this.vp[11]<-245)continue;
+        if(!cell.loaded)mesh.ensure?.(cell);
         gl.drawArrays(gl.TRIANGLES,cell.start,cell.count);
       }
     }else gl.drawArrays(gl.TRIANGLES,0,mesh.n);}

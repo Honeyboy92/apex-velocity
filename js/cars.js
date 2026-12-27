@@ -158,6 +158,9 @@ function buildCar(gl,spec,opt={}){
     for(let i=0;i<5;i++){const a=i/5*6.2832+.3;wheel.cylX(k*.18,Math.sin(a)*.04,Math.cos(a)*.04,.011,.014,[.2,.2,.22],5,8);}
     for(let i=0;i<14;i++){const a=i/14*6.2832;wheel.cylX(k*.047,Math.sin(a)*.135,Math.cos(a)*.135,.012,.006,[.03,.03,.035],0,6);}
   }
+  const distant=new Mesh();
+  distant.cylX(0,0,0,.385,.30,[.021,.021,.024],12,12);
+  distant.cylX(0,0,0,.252,.314,[.34,.35,.38],5,12);
   const glow=new Mesh(),g=hex(opt.neon||'#22d3ee');
   for(let i=0;i<32;i++){
     const point=a=>[W*1.41*Math.cos(a),.049,L*1.26*Math.sin(a)];
@@ -178,7 +181,7 @@ function buildCar(gl,spec,opt={}){
     const z=.21*Math.sin(j*3.8);
     scrape.box(W+.005,.41+j*.025,z,.014,.012,.45+.13*j,j%2?black:[.54,.55,.57],5);
   }
-  return {windows:windows.build(gl),caliper:caliper.build(gl),stop:stopLamp.build(gl),reverse:reverseLamp.build(gl),left:mirrors[0].build(gl),right:mirrors[1].build(gl),scrape:scrape.build(gl),body:body.build(gl),wheel:wheel.build(gl),glow:glow.build(gl),wing:wing.build(gl),shadow:shadow.build(gl),spec,wz,wx:W-.11};
+  return {distant:distant.build(gl),windows:windows.build(gl),caliper:caliper.build(gl),stop:stopLamp.build(gl),reverse:reverseLamp.build(gl),left:mirrors[0].build(gl),right:mirrors[1].build(gl),scrape:scrape.build(gl),body:body.build(gl),wheel:wheel.build(gl),glow:glow.build(gl),wing:wing.build(gl),shadow:shadow.build(gl),spec,wz,wx:W-.11};
 }
 function surfaceRev(mesh,prof,seg,col){ // lathe around the wheel axle
   for(let i=0;i<seg;i++)for(let j=0;j<prof.length-1;j++){
@@ -186,7 +189,7 @@ function surfaceRev(mesh,prof,seg,col){ // lathe around the wheel axle
     const N=(a,q)=>{const t=a/seg*6.2832,A=prof[Math.max(0,q-1)],B=prof[Math.min(prof.length-1,q+1)];return V.norm([-(B[1]-A[1]),(B[0]-A[0])*Math.sin(t),(B[0]-A[0])*Math.cos(t)]);};
     for(const [a,q] of [[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]])mesh.v(P(a,q),N(a,q),col,12);}
 }
-function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing','shadow','left','right','scrape','windows','caliper','stop','reverse']){gl.deleteBuffer(c[k].buf);gl.deleteVertexArray(c[k].vao);}}
+function freeCar(gl,c){if(!c)return;for(const k of ['body','wheel','glow','wing','shadow','left','right','scrape','distant','windows','caliper','stop','reverse']){gl.deleteBuffer(c[k].buf);gl.deleteVertexArray(c[k].vao);}}
 
 // st: {pos:[x,y,z], h, pitch, roll, spin, steer, paint, finish, wing, neonOn, mirror, squat}
 function drawCar(R,car,st){
@@ -220,6 +223,6 @@ function drawCar(R,car,st){
   }
   for(let i=0;i<4;i++){const front=i<2,x=(i%2?1:-1)*car.wx;
     if(!st.far && !st.mirror)R.draw(car.caliper,M.mul(hubs,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0)));
-    R.draw(car.wheel,M.mul(hubs,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0,front?(st.spin||0):(st.spinR!==undefined?st.spinR:(st.spin||0)),0)));}
+    R.draw(st.far?car.distant:car.wheel,M.mul(hubs,M.trs([x,.38,car.wz[front?0:1]],front?-(st.steer||0)*.45:0,front?(st.spin||0):(st.spinR!==undefined?st.spinR:(st.spin||0)),0)));}
   if(st.wing>.02) R.draw(car.wing,M.mul(base,M.trs([0,car.spec.s.deck-.12,-.5],0,0,0,[st.wing,1,1])));
 }

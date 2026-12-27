@@ -12,7 +12,7 @@ const FX = (() => {
   let n = 0;
   // layout: 0 x 1 y 2 z 3 vx 4 vy 5 vz 6 life 7 max 8 r 9 g 10 b 11 alpha 12 size 13 grow 14 kind(0 add,1 alpha) 15 gravity
   function emit(x, y, z, vx, vy, vz, life, r, g, b, a, size, grow, kind, grav) {
-    if(!Visual.particles||Math.random()>Visual.count)return;
+    if(!Visual.particles||Math.random()>particleRate())return;
     life*=Visual.life;size*=Visual.size;grow*=Visual.size;a*=Visual.opacity;
     vx*=Visual.velocity;vy*=Visual.velocity;vz*=Visual.velocity;
     const i = n < MAX ? n++ : (Math.random() * MAX) | 0, o = i * F;
