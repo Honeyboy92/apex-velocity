@@ -625,3 +625,10 @@ input[type=color]{width:100%;height:36px;border:1px solid var(--line2);border-ra
 #visualOptions label{display:grid;grid-template-columns:1.5fr 1fr 44px;gap:8px;align-items:center;min-height:34px}
 #visualOptions input{width:100%;min-width:0;accent-color:#45d5ff}
 #visualOptions output{text-align:right;font-variant-numeric:tabular-nums}
+
+#giftForm:not([hidden]){display:grid;gap:10px;padding:16px;margin-top:12px;background:#112139;border:1px solid #3199c8;border-radius:10px}
+#giftForm label{display:grid;gap:4px;font-size:13px;color:#cfdef5}
+#giftForm input{background:#060f1f;color:white;font:inherit;border:1px solid #45668b;padding:10px;border-radius:5px;min-width:0}
+#giftNote,#giftBalance,#updateNote{color:#89e5ff;font-size:13px;overflow-wrap:anywhere}
+#giftForm small{color:#aac4db}
+#checkUpdate{background:#173958;color:#94eeff;padding:9px;border-radius:6px}

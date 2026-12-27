@@ -1,0 +1,9 @@
+# Game content releases and VIP gifts
+
+The portable launcher checks https://apex-velocity-coral.vercel.app/version.json on launch and on demand in Settings. After a successful download, reopen the game to activate it. Electron stores two content slots in app user data outside OneDrive. An interrupted download or a changed file fails verification. Checksums protect against incomplete or mixed releases. The Vercel origin and its administrators are trusted. No downloaded file replaces the Electron runtime, preload or main process. Native fixes still require a launcher release.
+
+For each new web release increase the numeric version in js/updates.js, change the offline cache key in sw.js and run node tools/release.cjs before committing version.json and the corresponding assets. Use three numeric components under 1000. Do not publish secrets or native modules as web assets.
+
+The Supabase migration apex_vip_gift_wallet pins gift permissions to the original authenticated account IDs. The gift amount is added to a separate server wallet without debiting the sender. The UI shows regular plus gift coins. Garage purchases use regular coins first, then redeem the remainder from the gift wallet. Redeeming requires a connection. The existing client-managed regular coin and garage save model is unchanged. Gift delivery uses recipient-only Realtime notifications and a status refresh on sign-in, focus and every 30 seconds while visible. A disconnected recipient sees the credit after reconnecting. Each request has a unique ID. Retry an uncertain send with the same username and amount. The wallet maximum is 9,000,000,000,000,000 whole coins.
+
+Verification covered rolled-back database permission, duplicate and spending checks, isolated browser UI tests with simulated responses and a local update, corruption and fallback simulation. No real player received a test gift.

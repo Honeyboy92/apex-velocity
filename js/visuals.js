@@ -1,4 +1,12 @@
 'use strict';
+// Apply the desktop release preset once, before the controls read stored values.
+if(window.electronAPI?.isDesktop && !Save.d.desktopHighV14){
+  Save.d.gfx='high';
+  Save.d.visual={...Save.d.visual,scale:1,cap:2160,fps:0,aa:1,post:1,detail:3,
+    pbr:1,ibl:1,shadow:1,headlights:1,water:1,fog:1,particles:1,grade:1};
+  Save.d.desktopHighV14=true;
+  Save.store();
+}
 // Persist numbers only. The Low preset bypasses the costly offscreen passes.
 const economy=()=>['low','touch'].includes(Save.d.gfx);
 const particleRate=()=>Visual.count*({touch:.2,low:.36,medium:.66,high:1}[Save.d.gfx]||1);

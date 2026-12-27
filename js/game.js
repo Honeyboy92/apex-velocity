@@ -28,17 +28,17 @@ function renderLobby(){
   $('showcar').textContent=car().name;
   $('showstats').textContent=Phys.DEF[car().id].layout+'   /   '+car().top+' KM/H';
   const c=car(),own=Save.d.owned.includes(c.id),s=stats(c),cu=Save.custom(c.id),u=Save.upg(c.id);
-  $('coins').textContent=fmt(Save.d.coins);$('carName').textContent=c.name;$('carTag').textContent=c.tag;
+  $('coins').textContent=fmt(Gifts.total());$('carName').textContent=c.name;$('carTag').textContent=c.tag;
   const bars=[['🚀 Top Speed',s.top/380],['⚡ Acceleration',s.acc/19],['🎯 Handling',(s.grip*s.steer)/15],['🔥 Nitro & Glide',(s.glide/10+s.nitro/1.75)/2]];
   $('stats').innerHTML=bars.map(([n,v])=>`<div class="stat"><span>${n}</span><i><b style="width:${clamp(v,0,1)*100}%"></b></i></div>`).join('');
-  const b=$('buyBtn');b.hidden=own;b.textContent=`🔓 Unlock for ${fmt(c.price)} 🪙`;b.disabled=Save.d.coins<c.price;
+  const b=$('buyBtn');b.hidden=own;b.textContent=`🔓 Unlock for ${fmt(c.price)} 🪙`;b.disabled=Gifts.total()<c.price;
   $('raceBtn').disabled=$('trialBtn').disabled=!own&&testDrive!==c.id;
   $('tdNote').hidden=testDrive!==c.id;
   $('paint').value=cu.color;$('neon').value=cu.neon;
   $('finishBtn').textContent=FINISHES[cu.finish];$('rimBtn').textContent=RIMS[cu.rim];$('spoilerBtn').textContent=SPOILERS[cu.spoiler];
   $('upgrades').innerHTML=Object.entries({engine:'🔧 Engine',nitro:'🔥 Nitro Tank',grip:'🛞 Tire Grip',aero:'🪽 Aero-Thrusters'}).map(([k,n])=>{
     const l=u[k],cost=1500*(l+1);
-    return `<button data-up="${k}" ${!own||l>=5||Save.d.coins<cost?'disabled':''}><span>${n} <em>${'●'.repeat(l)}${'○'.repeat(5-l)}</em></span><b>${l>=5?'MAX':fmt(cost)}</b></button>`;}).join('');
+    return `<button data-up="${k}" ${!own||l>=5||Gifts.total()<cost?'disabled':''}><span>${n} <em>${'●'.repeat(l)}${'○'.repeat(5-l)}</em></span><b>${l>=5?'MAX':fmt(cost)}</b></button>`;}).join('');
   $('weather').value=Save.d.weather;$('muteBtn').textContent=Save.d.muted?'🔇 Muted':'🔊 Sound';$('gfxBtn') && ($('gfxBtn').textContent='Graphics: '+(high()?'High':'Low'));
   offerLobbyAds();
 }
@@ -56,9 +56,9 @@ function offerLobbyAds(){
 function switchCar(d){Sound.init();viewIdx=(viewIdx+d+CARS.length)%CARS.length;if(Save.d.owned.includes(car().id)){Save.d.sel=car().id;Save.store();}
   swapT=0;refreshLobbyCar();renderLobby();Sound.rev();}
 $('prev').onclick=()=>switchCar(-1);$('next').onclick=()=>switchCar(1);
-$('buyBtn').onclick=()=>{const c=car();if(Save.d.coins<c.price)return;Save.d.coins-=c.price;Save.d.owned.push(c.id);Save.d.sel=c.id;Save.store();Sound.init();Sound.beep(520,.4,'triangle',.3,600);renderLobby();};
-$('upgrades').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=Save.upg(car().id),k=b.dataset.up,cost=1500*(u[k]+1);
-  if(u[k]>=5||Save.d.coins<cost)return;Save.d.coins-=cost;u[k]++;Save.store();Sound.init();Sound.beep(660,.2,'triangle',.3,300);renderLobby();};
+$('buyBtn').onclick=async()=>{const c=car();if(Save.d.owned.includes(c.id)||!await Gifts.spend(c.price))return;Save.d.owned.push(c.id);Save.d.sel=c.id;Save.store();Sound.init();Sound.beep(520,.4,'triangle',.3,600);renderLobby();};
+$('upgrades').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const u=Save.upg(car().id),k=b.dataset.up,cost=1500*(u[k]+1);
+  if(u[k]>=5||!await Gifts.spend(cost))return;u[k]++;Save.store();Sound.init();Sound.beep(660,.2,'triangle',.3,300);renderLobby();};
 function customize(k,v){Save.custom(car().id)[k]=v;Save.store();refreshLobbyCar();renderLobby();}
 $('paint').oninput=e=>customize('color',e.target.value);$('neon').oninput=e=>customize('neon',e.target.value);
 $('finishBtn').onclick=()=>customize('finish',(Save.custom(car().id).finish+1)%3);
@@ -800,7 +800,7 @@ function hud(){
   const r=race,p=r.player,laps=lapsOf(r);
   $('pos').textContent=r.mode==='trial'?'Time Trial':`${['1st','2nd','3rd','4th','5th','6th'][Math.min(5,Math.max(0,r.place-1))]} / ${r.total}`;
   $('lap').textContent=`Lap ${r.lapShown} / ${laps} · ${r.t.toFixed(1)} s`;
-  $('hcoins').textContent=fmt(Save.d.coins+(r.finished?0:r.earned));
+  $('hcoins').textContent=fmt(Gifts.total()+(r.finished?0:r.earned));
   const gear=p.vf<-.5?'R':manual()?r.manualGear:r.gear||p.ph.tel.gear||1;
   const sector=1+Math.floor(Math.max(0,p.dist)%TRACK.len*4/TRACK.len);
   $('driveData').textContent=(manual()?'M':'A')+gear+' · '+Math.round(r.rpm||900)+' RPM'+(r.mode==='lab'?'':' · S'+sector+'/4');

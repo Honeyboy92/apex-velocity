@@ -100,6 +100,20 @@
     </div>
 
     <div class="settings-section">
+      <div class="settings-row"><span id="buildLabel">Game version</span>
+        <button class="toggle-btn" id="checkUpdate">Check for updates</button></div>
+      <p id="updateNote" class="note" role="status"></p>
+      <p id="giftBalance" class="note"></p>
+      <form id="giftForm" hidden>
+        <div class="settings-label">VIP · Gift coins</div>
+        <label>Player username<input id="giftTarget" required maxlength="64" autocomplete="off"></label>
+        <label>Coins<input id="giftAmount" type="number" min="1" max="9000000000000000" step="1" required></label>
+        <button class="primary w100" id="giftSend" type="submit">Send gift</button>
+        <small>Your balance stays the same.</small>
+        <p id="giftNote" role="status"></p>
+      </form>
+    </div>
+    <div class="settings-section">
       <div class="settings-label">Graphics Quality</div>
       <div class="settings-row">
         <span>🖥️ Quality</span>
@@ -455,6 +469,8 @@
 <script src="js/driver.js"></script>
 <script src="js/podium.js"></script>
 <script src="js/visuals.js"></script>
+<script src="js/updates.js"></script>
+<script src="js/wallet.js"></script>
 <script src="js/game.js"></script>
 <script src="js/menu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -503,6 +519,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 /* ── SETTINGS ── */
 function escUi(t){return String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function openSettings(){
+  Gifts.sync();
   document.getElementById('settingsModal').style.display='grid';
   refreshSettingsUI();
 }

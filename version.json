@@ -1,5 +1,35 @@
 {
-  "version": "1.1.0",
-  "notes": "- Realistic tyre physics (Phase 2)\n- New FX particles & tyre marks\n- Handling Lab\n- Better world with kerbs & barriers\n- All buttons fixed",
-  "download": "https://github.com/Honeyboy92/apex-velocity/releases/latest"
+  "version": "1.5.0",
+  "build": 1005000,
+  "files": {
+    "about.html": "2637dca77ecf91f19cd0eb385d63ffd234a027bccbd048f5ede9a1e894756ffe",
+    "how-to-play.html": "c069cf8fc54d467f13d520243ec385af5adb165617c3f286d3ba7164ec9ec4fe",
+    "index.html": "456b07586ba630a5b116e3f237364f0551745ac807dc0260697b1ecbb0fd45d1",
+    "privacy.html": "a3b07aff7a1b3969e0c460f05d78119b81f110f2e17275454cd6f6a5db1a685e",
+    "manifest.webmanifest": "00dfcd247b18ae7bc12b7acf0768d278dfe63e8cf0b159af8c4263e98ad1aa36",
+    "js/auth-ui.js": "f89b5162273894cd0b9435c8efb772586418f09f43dcfb8d2f938fb43773cff3",
+    "js/cars.js": "a4ae806cdfb3e46a78f8e5bb766c377c2a6cecf44c015f39ca867e32245240cc",
+    "js/driver.js": "a6494561ee96dc325046d2c455e9b5e02f1784b486479a08ad503d1b12e6ca75",
+    "js/fx.js": "9df1259dabc1a9ced565230900f4e035893e24f41ca3d5634a5b6a9c5c2d9e92",
+    "js/game.js": "00ad71515752216d6e0d3dab1e92a838aa277ab96cf3cadfdaa4d6e15522d46d",
+    "js/gl.js": "de5e6e279ce28d7e65773e68522225b3533480a83539f063a156f3b8d177f74e",
+    "js/lab.js": "f596ff69d3507eaf3f71deb7d785d4acedbd5a0bc4bea6317ce6ba9dd03ba513",
+    "js/menu.js": "60fcc8befbc81fdb9c74c7594f4d4bc126cdb7187b11bbccfd130780b7920c26",
+    "js/multiplayer-ui.js": "48f6fafb1b149682c7dc26f8c7009df6f7529982702da6b341c50e68bddedde7",
+    "js/multiplayer.js": "62c0d42cc71a2031a323979e135ef6265c9d69b4ec0d76ddd79044f9cc90c3fe",
+    "js/online.js": "61dabf5256f898b0427edcfb3f757c47ca32eac8b11c7a6d3d4a0cc764816461",
+    "js/parts.js": "d544f0c4039a058f92cb782543017f219a86c1872b910482e1a965d014949412",
+    "js/physics.js": "4940ccd51c1a14e1fc5e4da942d5e87abe708755c3930111bae0a58b01325403",
+    "js/podium.js": "d49e5cbace362cae2d464c89d9454e0323b24aa6d74217fabc64d3f972375fb0",
+    "js/post.js": "5aa84bc5bece69041c1105070675ba1f3a00571304f508b2764158c6bf4b85ad",
+    "js/services.js": "3d13bf6c849b23b7cf6f1c3908030fddac335869349615dac67bb6df9c08dec7",
+    "js/supabase-auth.js": "30bbf3baa1cff177efb6d776e99792c2a549d98a8ae91bcc7d7a21b761d59742",
+    "js/updates.js": "6a61e0ce927e08522c39e8fc69c9b0402bc26fa13d39bd927aeecb62ea7dab2c",
+    "js/visuals.js": "d3283174ebab0f687c37bce35593ef52bcd1fa85fef8c4a9645ff0971ae9351c",
+    "js/wallet.js": "e48795e5be7f7f0b1fa77dbb53e2fd4524ab40b9bfe37225e688c4ac994cc358",
+    "js/world.js": "ae343c00c19131ebabdf647fd5dd1bb19dc3368b610dc1d07aa38763b37c0bdb",
+    "css/style.css": "de54d448579e4f5809354eecf139e2c4a3a02ca03e3894a30e9a1b1021ca5968",
+    "icons/icon-192.png": "c51b27c5617af1d36dcdeadf7c4a7fde6bbddf260fac98aa7c47010e1ba79aa5",
+    "icons/icon-512.png": "475fe74db52b6a3c120f5f41de005a57ffbbf91ba1a79c20bca493ccf4e31d75"
+  }
 }

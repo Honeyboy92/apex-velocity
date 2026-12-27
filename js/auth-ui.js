@@ -4,6 +4,7 @@
 
 // Called after every auth state change
 function showGameUI() {
+  Gifts.bind();
   const authScreen = document.getElementById('authScreen');
   if (authScreen) authScreen.remove();
 

@@ -3,6 +3,11 @@ const path = require('path');
 
 // Keep window reference
 let mainWindow;
+const updates=require('./updates')(path.join(app.getPath('userData'),'web-releases'));
+ipcMain.handle('game:check',event=>{
+  if(event.sender!==mainWindow?.webContents||event.senderFrame!==event.sender.mainFrame)return null;
+  return updates.check().catch(()=>null);
+});
 
 function createWindow() {
   // Create the browser window
@@ -14,6 +19,7 @@ function createWindow() {
     title: 'Apex Velocity',
     icon: path.join(__dirname, 'icon.ico'),
     webPreferences: {
+      sandbox:true,
       nodeIntegration: false,
       contextIsolation: true,
       preload: path.join(__dirname, 'preload.js'),
@@ -28,7 +34,7 @@ function createWindow() {
   });
 
   // Load the game
-  mainWindow.loadFile('index.html');
+  updates.restore().then(file=>mainWindow?.loadFile(file)).catch(()=>mainWindow?.loadFile('index.html'));
 
   // Show window when ready (no white flash)
   mainWindow.once('ready-to-show', () => {
@@ -39,7 +45,7 @@ function createWindow() {
 
   // Open external links in browser, not in app
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if(/^https?:\/\//i.test(url))shell.openExternal(url);
     return { action: 'deny' };
   });
 
