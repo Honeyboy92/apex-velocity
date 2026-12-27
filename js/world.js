@@ -4,6 +4,31 @@ const WEATHER = {
   rain:{label:'Midnight Neon Rain',sunDir:[-.3,.8,.2],sunCol:[.20,.26,.42],sky:[.24,.28,.44],ground:[.10,.08,.15],fog:[.055,.065,.12],lamp:[.9,.35,.8],fogD:.0046,wet:1,dim:.55,rain:1},
   dusk:{label:'Overcast Dusk',sunDir:[.2,.9,.3],sunCol:[.36,.38,.42],sky:[.55,.59,.66],ground:[.22,.22,.24],fog:[.46,.50,.56],lamp:[.3,.3,.35],fogD:.0042,wet:.55,dim:.72,rain:.45}
 };
+WEATHER.cycle={...WEATHER.sunset,label:'Dynamic • dawn to night'};
+const day={...WEATHER.sunset,sunDir:[.24,.92,.28],sunCol:[1,.94,.84],sky:[.39,.61,.92],fog:[.64,.76,.87],ground:[.26,.24,.22]};
+const weatherKeys=[WEATHER.sunset,day,WEATHER.dusk,WEATHER.rain,WEATHER.sunset];
+// Race time is deterministic across frame rates. Update colour vectors at 10 Hz.
+function climate(r){
+  const tick=Math.floor(r.t*10),key=Save.d.weather;
+  if(r.air?.tick===tick&&r.air.key===key)return r.air;
+  const t=tick/10,phase=t%240/60,i=Math.floor(phase),u=phase-i,f=u*u*(3-2*u);
+  const a=key==='cycle'?weatherKeys[i]:WEATHER[key]||day,b=key==='cycle'?weatherKeys[i+1]:a;
+  const env={tick,key,clock:t,relief:r.mode==='lab'?0:TRACK.relief};
+  for(const k of ['sunDir','sunCol','sky','ground','fog','lamp'])env[k]=a[k].map((x,j)=>lerp(x,b[k][j],f));
+  for(const k of ['rain','wet','dim','fogD'])env[k]=lerp(a[k],b[k],f);
+  if(key==='cycle')env.sunDir[0]=-.88*Math.cos(phase*Math.PI/2);
+  const gust=.65+.29*Math.sin(t*.51)+.18*Math.cos(t*.19),angle=t*.056+.6;
+  env.wind=[gust*Math.cos(angle),gust*Math.sin(angle)];
+  env.rain*=.78+.22*Math.cos(t*.083);
+  env.wet*=.86+.14*Math.cos(t*.083-.38);
+  env.fogD*=1+.18*env.rain;
+  return r.air=env;
+}
+function wetRoad(r){
+  if(inTunnel(r))return 0;
+  const p=r.player,patch=Math.sin(p.x*.37+p.z*.14)*Math.cos(p.z*.27);
+  return climate(r).wet*(.79+.21*clamp((patch-.31)*3,0,1));
+}
 const HALF=10, NS=1800;
 const RUNOFF=6.5, BAR_LAT=HALF+RUNOFF;        // run-off strip width and the lateral position of the guard rail face
 const MAPS={
@@ -237,7 +262,7 @@ function buildWorld(gl){
     for(let s=0;s<5;s++)deco.box(x+s*.12,h*(s+.5)/5,z,.45-s*.04,h/5,.45-s*.04,[.24,.17,.11]);
     const top=[x+.55,h,z];
     for(let a=0;a<7;a++){const t=a/7*6.283,q=(d,y,o)=>[top[0]+Math.cos(t)*d-Math.sin(t)*o,y,top[2]+Math.sin(t)*d+Math.cos(t)*o];
-      deco.tri(top,q(1.8,h+.5,.55),q(3.4,h-.9,0),[.09,.25,.12]);deco.tri(top,q(3.4,h-.9,0),q(1.8,h+.5,-.55),[.07,.2,.1]);}
+      deco.tri(top,q(1.8,h+.5,.55),q(3.4,h-.9,0),[.09,.25,.12],8);deco.tri(top,q(3.4,h-.9,0),q(1.8,h+.5,-.55),[.07,.2,.1],8);}
   }
   if(urban) for(const f of [.2,.62]){const i=wrapI(f*NS),h=TRACK.pts[i].h,[x,,z]=P(i,0,0);
     city.box(x,12.4,z,62,1.6,9,[.27,.28,.3],0,h);city.box(x,13.5,z,62,.6,9.4,[.2,.21,.23],0,h);

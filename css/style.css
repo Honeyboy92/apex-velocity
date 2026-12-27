@@ -67,7 +67,10 @@ select:focus{border-color:var(--cyan)}
 ═══════════════════════════════════════════════════ */
 #lobby{position:fixed;inset:0;z-index:3;overflow:hidden;background:transparent;pointer-events:none;
   --mh:clamp(40px,7.6vh,68px);--mhp:clamp(50px,11.6vh,104px)}
-#lobby>*{pointer-events:auto}
+/* Only interactive regions receive clicks. Full-screen layout sections overlap the nav. */
+#lobby>.topbar-right,#lobby>.menu-col{pointer-events:auto}
+#lobby>.menu-main,#lobby>.menu-garage{pointer-events:none}
+#lobby button,#lobby input,#lobby select,#lobby a{pointer-events:auto}
 #lobby::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
   background:linear-gradient(90deg,#03061199 0%,#03061166 26%,transparent 46%),linear-gradient(180deg,#02050f99 0,transparent 20%),linear-gradient(0deg,#02050fb3 0,transparent 24%)}
 .menu-main{position:absolute;inset:0;pointer-events:none}

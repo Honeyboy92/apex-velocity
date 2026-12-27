@@ -67,10 +67,11 @@ class Mesh {
 
 const VS=`#version 300 es
 layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;layout(location=3) in float m;
-uniform float relief,time;uniform mat4 vp,model;out vec3 W,N,C;flat out int T;
+uniform vec2 wind;uniform float relief,time;uniform mat4 vp,model;out vec3 W,N,C;flat out int T;
 void main(){vec4 w=model*vec4(p,1.);T=int(m+.5);
  if(T!=9)w.y+=relief*(1.-cos(w.z*.006));
- if(T==8)w.x+=.085*sin(time*2.1+w.z*.42+w.x*.26)*clamp(p.y+.5,0.,1.5);
+ if(T==8)w.xz+=wind*.16*sin(time*2.1+w.z*.42+w.x*.26)*clamp(p.y+.5,0.,1.5);
+ if(T==9)w.y+=.038*sin(w.x*.24+w.z*.37+time*1.7);
  W=w.xyz;N=mat3(model)*n;
  if(T!=9)N.z-=N.y*relief*(.006*sin(w.z*.006));
  C=c;gl_Position=vp*w;}`;
@@ -146,7 +147,7 @@ void main(){
    col=mix(C*(.68+wave*.4),sky*(.76+wave*.3)+lamp*.38*stripe,.33+.62*fr);
    col+=sunCol*pow(max(dot(ray,sunDir),0.),110.);
  }else if(T==4){
-  float g=noise(W.xz*11.),pud=smoothstep(.5,.68,noise(W.xz*.11))*wet;
+  float g=noise(W.xz*11.),pud=clamp((sin(W.x*.37+W.z*.14)*cos(W.z*.27)-.31)*3.,0.,1.)*wet;
   col*=.86+g*.27;
   float crack=smoothstep(.035,0.,abs(noise(W.xz*.55)-.5))*step(.62,noise(W.xz*.09+7.));
   col*=1.-crack*.45;col*=.88+.24*noise(W.xz*.23);
@@ -231,7 +232,7 @@ class Renderer {
     const gl=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});
     if(!gl) throw new Error('WebGL2 is not available on this device');
     this.gl=gl;this.canvas=canvas;this.prog=this.program(VS,FS);this.pprog=this.program(PVS,PFS);this.u={};
-    for(const k of ['vp','model','eye','sunDir','sunCol','sky','ground','fogCol','paint','lamp','fogD','wet','alpha','finish','time','dim','relief']) this.u[k]=gl.getUniformLocation(this.prog,k);
+    for(const k of ['vp','model','eye','sunDir','sunCol','sky','ground','fogCol','paint','lamp','fogD','wet','alpha','finish','time','dim','relief','wind']) this.u[k]=gl.getUniformLocation(this.prog,k);
     this.pu={relief:gl.getUniformLocation(this.pprog,'relief'),vp:gl.getUniformLocation(this.pprog,'vp'),px:gl.getUniformLocation(this.pprog,'px'),round:gl.getUniformLocation(this.pprog,'round_')};
     this.pvao=gl.createVertexArray();this.pbuf=gl.createBuffer();gl.bindVertexArray(this.pvao);gl.bindBuffer(gl.ARRAY_BUFFER,this.pbuf);
     [[0,3,0],[1,4,12],[2,1,28]].forEach(([i,s,o])=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,32,o);});
@@ -245,7 +246,7 @@ class Renderer {
     if(this.canvas.width!==w||this.canvas.height!==h){this.canvas.width=w;this.canvas.height=h;}}
   begin(vp,eye,env){const gl=this.gl,u=this.u;this.vp=vp;this.eye=eye;gl.useProgram(this.prog);
     this.light?.bind(env,eye);
-    this.relief=env.relief||0;
+    this.relief=env.relief||0;gl.uniform2fv(u.wind,env.wind||[0,0]);
     gl.uniform1f(u.relief,this.relief);gl.uniform1f(u.time,env.clock||0);
     gl.uniformMatrix4fv(u.vp,false,vp);gl.uniform3fv(u.eye,eye);gl.uniform3fv(u.sunDir,V.norm(env.sunDir));gl.uniform3fv(u.sunCol,env.sunCol);
     gl.uniform3fv(u.sky,env.sky);gl.uniform3fv(u.ground,env.ground);gl.uniform3fv(u.fogCol,env.fog);gl.uniform3fv(u.lamp,env.lamp);

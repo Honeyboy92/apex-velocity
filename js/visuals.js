@@ -44,7 +44,7 @@ class Lighting {
   // Bake a linear, floating-point latitude/longitude radiance image with a
   // bright solar disc, horizon and city lights. Mips integrate wider lobes.
   bake(env){
-    const g=this.g,key=Save.d.map+Save.d.weather;
+    const g=this.g,key=Save.d.map+Save.d.weather+(env.key==='cycle'?Math.floor(env.tick/60):0);
     if(key===this.skyKey)return;
     this.skyKey=key;this.hdr??=g.createTexture();this.texture(4,this.hdr);
     const w=256,h=128,data=new Float32Array(w*h*4),sun=V.norm(env.sunDir);

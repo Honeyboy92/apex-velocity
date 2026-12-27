@@ -271,10 +271,10 @@ const physMode=()=>(race&&race.physOverride)||(Save.d.physics==='classic'?'class
 const assistLevel=()=>{const a=Save.d.assist;return a==null?(isTouch?.9:.7):a;};
 const SURF_CUR={name:'',mu:1,rr:.013,dust:null,key:'road'};
 const SURF_KEY={road:0,dirt:1,sand:2,grass:3,snow:4};
-const weatherIntensity=t=>.79+.21*Math.cos(t*.083);
+
 function surfaceUnder(lat,i){                                   // road (dry or wet) or the map's run-off material
   const k=surfaceKind(lat,i);
-  if(k==='road'){const w=clamp((WEATHER[Save.d.weather]?.wet||0)*weatherIntensity(race.t),0,1),A=Phys.SURF.asphalt,W=Phys.SURF.wet;
+  if(k==='road'){const w=wetRoad(race),A=Phys.SURF.asphalt,W=Phys.SURF.wet;
     SURF_CUR.name=w>.5?W.name:A.name;SURF_CUR.mu=lerp(A.mu,W.mu,w);SURF_CUR.rr=lerp(A.rr,W.rr,w);SURF_CUR.dust=null;SURF_CUR.key='road';return SURF_CUR;}
   const S=Phys.SURF[k];SURF_CUR.name=S.name;SURF_CUR.mu=S.mu;SURF_CUR.rr=S.rr;SURF_CUR.dust=S.dust;SURF_CUR.key=k;return SURF_CUR;
 }
@@ -309,7 +309,7 @@ function updatePlayerSim(dt){
   if(air)Phys.stepAir(s,c,inp,{flight:r.flight},dt);
   else Phys.step(s,c,inp,{
     abs:Save.d.abs,tc:Save.d.tc,stability:Save.d.stability,
-    wet:lab ? Number(surf.name===Phys.SURF.wet.name) : (WEATHER[Save.d.weather]?.wet||0)*weatherIntensity(r.t),
+    wet:lab ? Number(surf.name===Phys.SURF.wet.name) : wetRoad(r),
     kerb:!lab && !onBranch(p.idx,p.lat) && Math.abs(Math.abs(p.lat)-HALF)<.42,
     assist:r.assistOverride!=null?r.assistOverride:assistLevel(),touch:isTouch,surf,rollStyle:Save.d.rollStyle||'arcade'},dt);
   p.h+=s.r*dt;
@@ -397,7 +397,7 @@ function vehicleEffects(dt){
   FX.markPoint(0,wRL[0],wRL[1],rearOn&&!(off&&key==='snow'&&skid<.5),kind,wd,off?.014:.022);FX.markPoint(1,wRR[0],wRR[1],rearOn&&!(off&&key==='snow'&&skid<.5),kind,wd,off?.014:.022);
   FX.markPoint(2,wFL[0],wFL[1],frontOn,kind,wd*.85,off?.014:.022);FX.markPoint(3,wFR[0],wFR[1],frontOn,kind,wd*.85,off?.014:.022);
   // tyre smoke on tarmac; coloured dust / grass / snow when the wheels are off the road
-  const wet=grounded&&!off&&MAP!==MAPS.snow&&!inTunnel(r)&&r.mode!=='lab'&&WEATHER[Save.d.weather].wet;
+  const wet=grounded&&!off&&MAP!==MAPS.snow&&!inTunnel(r)&&r.mode!=='lab'&&wetRoad(r);
   if(wet && sp>8 && Math.random()<wet*sp*dt){
     const w=Math.random()<.5?wRL:wRR;
     FX.emit(w[0],.15,w[1],sn*sp*.34,2+Math.random(),cs*sp*.34,.42,.56,.75,.95,.32,.13,.85,1,8);
@@ -702,7 +702,7 @@ function drawRain(env,eye){
     const flakes=precipitation;let offset=0;
     for(let i=0;i<650*env.rain*Visual.count;i++){
       const t=clock+i;
-      flakes[offset++]=eye[0]+(i*17.33)%46-23+Math.sin(t);
+      flakes[offset++]=eye[0]+(i*17.33)%46-23+Math.sin(t)+env.wind[0]*Math.sin(clock);
       flakes[offset++]=15-(clock*3*Visual.velocity+i*2.73)%15;
       flakes[offset++]=eye[2]+(i*5.73)%46-23;
       flakes[offset++]=.92;flakes[offset++]=.96;flakes[offset++]=1;
@@ -714,18 +714,16 @@ function drawRain(env,eye){
   for(let i=0;i<n;i++){const a=(i*127.1)%50-25,b=(i*311.7)%50-25,y=18-((clock*22*Visual.velocity+i*7.3)%18);
     for(let j=0;j<2;j++){
       let o=i*16+j*8;
-      out[o++]=eye[0]+a-vx*.6*j;out[o++]=y+j*.75*Visual.size;out[o++]=eye[2]+b-vz*.6*j;
+      out[o++]=eye[0]+a-(vx+env.wind[0])*.6*j;out[o++]=y+j*.75*Visual.size;out[o++]=eye[2]+b-(vz+env.wind[1])*.6*j;
       out[o++]=.6;out[o++]=.7;out[o++]=.9;out[o++]=j?0:.22*Visual.opacity;out[o]=1;
     }
   }
   if(n)R.particles(out,gl.LINES,false,true,n*2);
 }
 function drawRace(dt){
-  const r=race,baseWeather=WEATHER[Save.d.weather],p=r.player,W=R.canvas.width,H=R.canvas.height;
-  const intensity=weatherIntensity(r.t);
-  const env={...baseWeather,clock,relief:r.mode==='lab'?0:TRACK.relief,
-    rain:baseWeather.rain*intensity,wet:baseWeather.wet*intensity,
-    fogD:baseWeather.fogD*(.82+.18*intensity)};
+  const r=race,p=r.player,W=R.canvas.width,H=R.canvas.height;
+  const env={...climate(r),clock};
+  if(inTunnel(r))env.wet=0;
   const c=camera(dt),proj=M.persp(c.fov,W/H,.08,900),vp=M.mul(proj,M.look(c.eye,c.tgt));r.vp=vp;
   post.on=high();R.light.prepare(c,env,W/H);
   post.begin(high());
@@ -784,7 +782,7 @@ function hud(){
   r.traffic.forEach(t=>blip(t,'#e5e7eb',2.5));r.ai.forEach(a=>blip(a,'#ff3d8b',4));r.remotes.forEach(a=>{if(!a.gone)blip(a,'#34d399',4.5);});
   map.fillStyle='#22d3ee';map.beginPath();map.moveTo(0,-8);map.lineTo(6,7);map.lineTo(-6,7);map.fill();map.restore();
   // screen effects: speed streaks, rain on the glass, pad flash
-  const w=fxc.width=innerWidth,h=fxc.height=innerHeight,env=WEATHER[Save.d.weather];
+  const w=fxc.width=innerWidth,h=fxc.height=innerHeight,env=climate(r);
   const s=clamp((Math.abs(p.vf)-55)/45,0,1)+(r.boosting?.6:0);
   if(s>0){fx.strokeStyle=`rgba(200,225,255,${.16*s})`;fx.lineWidth=1.5;fx.beginPath();
     for(let i=0;i<34;i++){const a=Math.random()*6.283,d=Math.max(w,h)*(.38+Math.random()*.2),l=40+Math.random()*130*s;
