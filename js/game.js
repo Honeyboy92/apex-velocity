@@ -477,7 +477,7 @@ function step(dt){
     if(r.count>.6){Sound.engine(keys.KeyW||keys.ArrowUp?5200:1100,.1);return;}}
   r.t+=dt;
   if(!r.finished){updatePlayer(dt);vehicleEffects(dt);} else {const p=r.player;p.vf*=Math.exp(-dt*.8);p.dist+=p.vf*dt;const q=trackAt(p.dist,p.lat);p.x=q.x;p.z=q.z;p.h=q.h;p.y=Math.max(0,p.y-8*dt);r.boosting=false;}
-  if(r.mode==='lab'){Lab.step(r,dt);FX.update(dt);FX.marksUpdate(dt);const k=Math.abs(r.player.vf)*3.6,g=k<1?0:Math.min(6,Math.floor(k/58));r.rpm=r.player.ph.tel.rpm??clamp(1100+((k-g*58)/58)*5200+g*330,900,8600);Sound.engine(r.rpm,.13,r.boosting,r.player.ph.tel.skid>.3);return;}
+  if(r.mode==='lab'){Lab.step(r,dt);FX.update(dt);FX.marksUpdate(dt);const k=Math.abs(r.player.vf)*3.6,g=k<1?0:Math.min(6,Math.floor(k/58));r.rpm=r.player.ph.tel.rpm??clamp(1100+((k-g*58)/58)*5200+g*330,900,8600);Sound.drive(r);return;}
   updateOthers(dt);
   const p=r.player,laps=lapsOf(r);
   if(!(r.mode==='online'&&r.finished))r.place=1+r.ai.filter(a=>a.dist>p.dist).length+r.remotes.filter(a=>!a.gone&&(a.finT!=null||a.dist>p.dist)).length;
@@ -489,7 +489,7 @@ function step(dt){
   const kmh=Math.abs(p.vf)*3.6,gear=kmh<1?0:Math.min(6,Math.floor(kmh/58)),rpm=clamp(1100+((kmh-gear*58)/58)*5200+gear*330,900,8600);
   const engine=physMode()==='sim'?p.ph.tel:null;
   r.rpm=engine?.rpm??rpm;r.gear=engine?.gear??gear+1;
-  Sound.engine(r.rpm,r.finished?.03:.13,r.boosting||r.flight,p.drifting||(p.ph&&p.ph.tel.skid>.3&&p.y<.2));
+  Sound.drive(r);
 }
 const ORD=['1st 🥇','2nd 🥈','3rd 🥉','4th','5th','6th'];
 function myName(){return (typeof currentPlayer!=='undefined'&&currentPlayer&&currentPlayer.username)||'Guest';}

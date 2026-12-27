@@ -2,6 +2,7 @@
 // Persist numbers only. The Low preset bypasses the costly offscreen passes.
 const Visual=(()=>{
   const options=Save.d.visual??={}, groups=[
+    ['Audio',['motor','Engine',0,1,.05,.8],['effects','Effects',0,1,.05,.8],['ambience','Environment',0,1,.05,.65]],
     ['Camera',['height','Chase height (m)',1.55,4,.05,2.35],['shake','Shake',0,1.5,.05,.5],['lag','Follow time (s)',.06,.32,.01,.14]],
     ['Lighting',['pbr','Physical materials'],['ibl','HDR environment'],['shadow','Sun shadows'],['headlights','Headlight shadows'],['resolution','Shadow pixels',512,1536,512,1024],['sunRate','Sun update frames',1,4,1,1]],
     ['Water',['water','Planar reflections'],['width','Reflection pixels',256,1024,256,512],['interval','Frames per update',1,6,1,2],['range','Distance (m)',80,480,20,260]],
