@@ -39,8 +39,10 @@ const Online = (() => {
   // Another player's position update
   function onState(m) {
     if (!m || !race || race.mode !== 'online' || !currentPlayer || m.p === currentPlayer.id) return;
-    if (typeof m.d !== 'number' || typeof m.a !== 'number') return;
+    if(![m.d,m.a,m.v,m.h??0,m.y??0,m.s??0].every(Number.isFinite))return;
+    if(Math.abs(m.a)>100||Math.abs(m.v)>250||Math.abs(m.d)>1e7)return;
     let a = race.remotes.find(x => x.pid === m.p);
+    if(a&&m.t!=null&&m.t<a.msg?.t)return;
     if (!a) {
       const spec = CARS.find(c => c.id === m.c) || CARS[0];
       const cu = { color: safeHex(m.k), finish: (m.f | 0) % 3, neon: '#22d3ee', rim: 0, spoiler: 1 };
@@ -69,7 +71,7 @@ const Online = (() => {
       const q = trackAt(a.dist, a.lat);
       a.x = q.x; a.z = q.z; a.h = q.h + a.dh;
       a.y += ((m.y || 0) - a.y) * k;
-      a.vf = m.v; a.steer += ((m.s || 0) - a.steer) * k;
+      a.vf = m.v;a.brake=!!m.b; a.steer += ((m.s || 0) - a.steer) * k;
       a.wing += ((m.w ? 1 : 0) - a.wing) * Math.min(1, dt * 5);
       a.spin += a.vf * dt / .38;
       const rt = a.wing > .5 ? a.steer * .6 : a.steer * Math.min(1, Math.abs(a.vf) / 50) * .11;
@@ -84,7 +86,7 @@ const Online = (() => {
     ch.send({ type: 'broadcast', event: 'state', payload: {
       p: currentPlayer.id, u: currentPlayer.username, c: r.spec.id, k: cu.color, f: cu.finish, g: (p.ph && p.ph.tel.skid > .3 && p.y < .2) ? 1 : 0,
       d: +p.dist.toFixed(2), a: +p.lat.toFixed(2), h: +p.h.toFixed(3), v: +p.vf.toFixed(2), y: +p.y.toFixed(2),
-      s: +p.steer.toFixed(2), w: p.wing > .5 ? 1 : 0, t: +r.t.toFixed(2), fin: r.finished ? 1 : 0
+      b:p.ph.brk>.1?1:0,s: +p.steer.toFixed(2), w: p.wing > .5 ? 1 : 0, t: +r.t.toFixed(2), fin: r.finished ? 1 : 0
     } }).catch(() => {});
   }
   function tick(dt) {                          // once per frame from the game loop

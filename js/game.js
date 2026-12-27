@@ -99,6 +99,8 @@ function startRace(mode,cfg){
     slow:0,shake:0,parts:[],progress:player.dist,finished:false,place:1,drift:0,msgT:0,padCd:0,rampCd:0,lapShown:1,paused:false,nitroAdUsed:false,cam:null,finT:null};
   if(testDrive===spec.id){testDrive=null;offered='';}
   if(lab){race.surfFn=p=>Lab.surfaceAt(p.x,p.z);Lab.onStart(race);}
+  race.manualGear=1;race.shiftTimer=0;
+  $('shiftUp').hidden=$('shiftDown').hidden=!manual();
   state='race';
   const lobby=$('lobby');
   lobby.hidden=true;
@@ -137,12 +139,23 @@ function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('show');
 function reward(n,label){race.earned+=n;if(label)toast(`${label}  +${n}`);}
 
 /* ---------------- input ---------------- */
+$('transmission').value=Save.d.transmission||'auto';
+$('transmission').onchange=e=>{Save.d.transmission=e.target.value;Save.store();};
+function manual(){return Save.d.transmission==='manual'&&physMode()==='sim';}
+function shiftGear(delta){
+  if(!race||!manual()||race.paused||race.shiftTimer>0||race.player.vf<-.5)return;
+  const g=clamp(race.manualGear+delta,1,6);
+  if(g===race.manualGear)return;
+  if(delta<0&&race.player.vf>race.cfg.vmax/1.38**(6-g)){toast('RPM TOO HIGH');return;}
+  race.manualGear=g;race.shiftTimer=.105;
+}
 addEventListener('keydown',e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)&&state==='race')e.preventDefault();
   keys[e.code]=true;if(e.repeat)return;
   if(state==='lobby'){if(e.code==='ArrowLeft')switchCar(-1);if(e.code==='ArrowRight')switchCar(1);return;}
   if(state==='podium'){if(e.code==='Space'||e.code==='Escape')Podium.skip();if(e.code==='Enter'&&!$('podiumContinue').hidden)Podium.end(false);return;}
   if(state!=='race')return;
+  if(e.code==='KeyQ'||e.code==='KeyE')shiftGear(e.code==='KeyQ'?-1:1);
   if(e.code==='KeyZ'||e.code==='KeyX'){
     const side=e.code==='KeyZ'?-1:1;
     race.indicator=race.indicator===side?0:side;
@@ -155,7 +168,7 @@ addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;for(const k in touch)touch[k]=false;});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='race')setPause(true);});
 for(const b of document.querySelectorAll('#touch button')){const k=b.dataset.k;
-  const down=e=>{e.preventDefault();Sound.init();if(k==='cam')nextCam();else if(k==='fly')tryFlight(false);else touch[k]=true;};
+  const down=e=>{e.preventDefault();Sound.init();if(k==='downGear'||k==='upGear')shiftGear(k==='upGear'?1:-1);else if(k==='cam')nextCam();else if(k==='fly')tryFlight(false);else touch[k]=true;};
   const up=()=>touch[k]=false;
   b.addEventListener('pointerdown',down);for(const ev of ['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,up);}
 function nextCam(extras=false){
@@ -303,11 +316,13 @@ function updatePlayerSim(dt){
     if(Math.abs(s.u)>.4||gas)s.u-=gravity*Math.cos(p.h);
     if(Math.abs(s.u)>.4)s.v+=gravity*Math.sin(p.h);
   }
+  r.shiftTimer=Math.max(0,r.shiftTimer-dt);
   const surf=lab?r.surfFn(p):surfaceUnder(p.lat,p.idx);
   const inp={throttle:gas,brake:brake,steer:sIn,handbrake:hbKey,boost:boosting};
   const air=p.y>.12||r.flight;
   if(air)Phys.stepAir(s,c,inp,{flight:r.flight},dt);
   else Phys.step(s,c,inp,{
+    manualGear:manual()?r.manualGear:0,shifting:r.shiftTimer>0,
     abs:Save.d.abs,tc:Save.d.tc,stability:Save.d.stability,
     wet:lab ? Number(surf.name===Phys.SURF.wet.name) : wetRoad(r),
     kerb:!lab && !onBranch(p.idx,p.lat) && Math.abs(Math.abs(p.lat)-HALF)<.42,
@@ -430,7 +445,24 @@ function updateOthers(dt){
     if(r.plan&&physMode()==='sim')target=Math.min(target,r.plan[wrapI(i+3)]*(a.skill||.9)*band);
     let lane=a.line;
     for(const t of r.traffic){let g=(((t.dist-a.dist)%TRACK.len)+TRACK.len)%TRACK.len;if(g<32&&Math.abs(t.lat-lane)<2.6)lane=t.lat+(t.lat>0?-4.2:4.2);}
-    a.lat+=clamp(lane-a.lat,-7*dt,7*dt);
+    // Keep passing decisions for a short interval so two rivals do not weave together.
+    a.passTime=Math.max(0,(a.passTime||0)-dt);
+    for(const other of r.ai){
+      if(other===a)continue;
+      const gap=(other.dist-a.dist+TRACK.len)%TRACK.len;
+      if(gap>32||Math.abs(a.lat-other.lat)>2.5)continue;
+      if(!a.passTime&&a.vf>other.vf-.5){
+        const side=other.lat>0?-1:1;
+        const proposal=clamp(other.lat+side*4,-8,8);
+        const blocked=o=>o!==a&&Math.abs(o.dist-a.dist)<14&&Math.abs(o.lat-proposal)<2.6;
+        if(!r.ai.some(blocked)&&!r.traffic.some(blocked)&&!blocked(p)){
+          a.passLane=proposal;a.passTime=1.65;
+        }
+      }
+      if(gap<11)target=Math.min(target,Math.max(0,other.vf+gap-7));
+    }
+    if(a.passTime)lane=a.passLane;
+    a.lat+=clamp(lane-a.lat,-6*dt,6*dt);
     a.brake=target<a.vf-2;a.vf+=clamp(target-a.vf,-28*dt,10*dt);a.dist+=a.vf*dt;
     const q=trackAt(a.dist,a.lat);a.steer=clamp(-TRACK.pts[i].curve*2,-1,1);a.roll=lerp(a.roll,a.steer*clamp(a.vf/50,0,1)*.08,dt*5);a.x=q.x;a.z=q.z;a.h=q.h;a.spin+=a.vf*dt/.38;
   }
@@ -457,6 +489,8 @@ function updateOthers(dt){
           const closing=Math.max(0,Math.sign(f)*(p.vf-o.vf*Math.cos(p.h-o.h)));
           const impulse=closing*1.12*1500/(1500+r.cfg.m);
           p.vf-=Math.sign(f)*impulse;
+          o.vf=clamp(o.vf+Math.sign(f)*impulse*(oncoming?-1:1)*.55,0,100);
+          if(!oncoming&&o.skill){o.passLane=clamp(o.lat-side*1.3,-8,8);o.passTime=.6;}
           const panel=side>0?'rightHit':'leftHit';
           p[panel]=Math.min(1,(p[panel]||0)+impulse*impulse/800);
         }else p.vf*=oncoming?.35:(f>0?.72:.94);if(p.ph)p.ph.r+=(f>0?-side:side)*clamp(Math.abs(p.vf)/70,.1,1)*1.3;r.shake=.4;spark((p.x+o.x)/2,.7,(p.z+o.z)/2,25,[1,.6,.2],10,.4,.13);Sound.beep(70,.3,'sawtooth',.35,-30);}
@@ -767,6 +801,9 @@ function hud(){
   $('pos').textContent=r.mode==='trial'?'Time Trial':`${['1st','2nd','3rd','4th','5th','6th'][Math.min(5,Math.max(0,r.place-1))]} / ${r.total}`;
   $('lap').textContent=`Lap ${r.lapShown} / ${laps} · ${r.t.toFixed(1)} s`;
   $('hcoins').textContent=fmt(Save.d.coins+(r.finished?0:r.earned));
+  const gear=p.vf<-.5?'R':manual()?r.manualGear:r.gear||p.ph.tel.gear||1;
+  const sector=1+Math.floor(Math.max(0,p.dist)%TRACK.len*4/TRACK.len);
+  $('driveData').textContent=(manual()?'M':'A')+gear+' · '+Math.round(r.rpm||900)+' RPM'+(r.mode==='lab'?'':' · S'+sector+'/4');
   $('speed').textContent=Math.round(Math.abs(p.vf)*3.6);$('rpm').style.width=(r.rpm||900)/86+'%';
   $('nitroBar').style.width=r.nitro*100+'%';$('flyBar').style.width=(r.flight?r.fly/r.flyMax:(r.nitro>.98&&p.vf*3.6>220?1:0))*100+'%';
   if(r.mode==='lab'){$('pos').textContent='HANDLING LAB';$('lap').textContent=r.t.toFixed(1)+' s';map.clearRect(0,0,180,180);fxc.width=innerWidth;return;}

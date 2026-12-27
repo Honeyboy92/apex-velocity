@@ -149,11 +149,18 @@ const Phys = (() => {
     else {
       // Automatic gearing keeps the engine in its torque band.
       const ratio = au / (c.vmax / Math.pow(1.38,5));
-      const gear = clamp(1 + Math.floor(Math.log(Math.max(1,ratio)) / Math.log(1.38)), 1, 6);
-      const rpm = clamp(7400 * ratio / Math.pow(1.38,gear-1), 1100, 7400);
+      const gear = opt.manualGear || clamp(1 + Math.floor(Math.log(Math.max(1,ratio)) / Math.log(1.38)), 1, 6);
+      const wheelRPM=7400*ratio/Math.pow(1.38,gear-1);
+      const rpm=clamp(wheelRPM,1100,7400);
       const torque = c.Fmax * c.wheelR * (1 - .14 * Math.pow((rpm-5500)/4500,2));
       s.tel.gear = gear; s.tel.rpm = rpm; s.tel.wheelTorque = torque;
       drive = s.thr * Math.min(torque / c.wheelR + boostF, c.P * boostP / Math.max(s.u, 1)) * (s.u < 0 ? .5 : 1);
+    }
+    if(opt.manualGear&&!reverse){
+      const relative=au/(c.vmax/1.38**(6-opt.manualGear));
+      const bog=clamp(relative*2+.9/opt.manualGear,.18,1);
+      drive*=opt.shifting?0:bog*clamp((1.035-relative)*32,0,1);
+      if(s.u>2&&s.thr<.04&&!opt.shifting)drive-=m*.92*relative;
     }
     // traction control (assist): hold wheel force just under what the driven tyres can transmit
     const share = c.driveShare;

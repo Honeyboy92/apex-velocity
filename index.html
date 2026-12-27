@@ -115,6 +115,9 @@
 
     <div class="settings-section">
       <div class="settings-label">Driving</div>
+      <label class="settings-row">Realistic transmission
+        <select id="transmission"><option value="auto">Automatic</option><option value="manual">Manual · Q / E</option></select>
+      </label>
       <div class="settings-row">
         <span>🏎️ Handling</span>
         <div class="toggle-group" id="physToggle">
@@ -381,6 +384,7 @@
   </div>
   <canvas id="map" width="180" height="180"></canvas>
   <div class="gauges panel">
+    <div id="driveData" style="font:700 12px monospace;text-align:right;color:#8deaff"></div>
     <div class="speed-display"><b id="speed">0</b> KM/H</div>
     <label>RPM<i><b id="rpm"></b></i></label>
     <label>NITRO<i><b id="nitroBar"></b></i></label>
@@ -394,7 +398,9 @@
 ══════════════════════════════════════════════ -->
 <div id="touch" hidden>
   <div class="steer">
-    <button data-k="left" aria-label="Left">◀</button>
+    <button id="shiftDown" data-k="downGear" aria-label="Downshift">−</button>
+    <button id="shiftUp" data-k="upGear" aria-label="Upshift">+</button>
+    <button data-k="left"  aria-label="Left">◀</button>
     <button data-k="right" aria-label="Right">▶</button>
   </div>
   <div class="pedals">
