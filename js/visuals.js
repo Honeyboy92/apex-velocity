@@ -21,6 +21,7 @@ const Visual=(()=>{
       const row=document.createElement('label'),flag=min===undefined;
       row.innerHTML='<span>'+label+'</span><input type="'+(flag?'checkbox':'range')+'"><output></output>';
       const input=row.querySelector('input'),out=row.lastChild;
+      input.dataset.option=key;
       if(flag)input.checked=options[key]!==0;
       else Object.assign(input,{min,max,step,value:options[key]??value});
       function update(){

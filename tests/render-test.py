@@ -61,7 +61,7 @@ with sync_playwright() as pw:
  }"""))
  p.evaluate("""()=>{
  openSettings();
- const input=document.querySelector('#visualOptions input[type=range]');
+ const input=document.querySelector('#visualOptions input[data-option=height]');
  input.value='3.1';input.dispatchEvent(new Event('input'));input.dispatchEvent(new Event('change'));
  }""")
  p.reload(wait_until='domcontentloaded')
